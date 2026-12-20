@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mode quête</title>
+<meta name="claude:search" content="Une appli personnelle pour gamifier les bonnes habitudes : sport, cuisine et ménage. On indique son niveau de flemme du moment, l'appli tire une tâche adaptée, et chaque tâche faite rapporte des points à échanger contre des récompenses. Look de jeu d'arcade jaune vif, avec niveaux, série de jours et historique, façon habit tracker ou to-do RPG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#141414);--card:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#141414,#f5f1e6);--mute:light-dark(#5b5650,#a9a39a);--sun:#ffd23f;--hot:#ff4d2e;--blue:light-dark(#2457c5,#7aa7ff);--line:light-dark(#141414,#3a3a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,4vw,34px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:2px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{border:2px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.muted{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sun);color:#141414;border-bottom:3px solid #141414}
+.top .wrap{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;padding-block:22px}
+.top h1{font-size:clamp(34px,6vw,52px)}
+.top p{margin:4px 0 0;max-width:46ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:#fff;border:2px solid #141414;border-radius:14px;padding:8px 14px;min-width:108px}
+.stat b{display:block;font-size:28px;line-height:1.1}
+.stat span{font-size:13px}
+.lvl{width:100%;height:10px;background:#141414;border-radius:6px;margin-top:6px;overflow:hidden}
+.lvl i{display:block;height:100%;background:var(--hot)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Mode quête</h1>
+      <p>Dis combien t'as la flemme, je te donne une mission à ta taille. Chaque mission rapporte des points, les points paient tes récompenses.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sPts">0</b><span>points à dépenser</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>jours d'affilée</span></div>
+      <div class="stat" style="min-width:180px"><b id="sLvl">Niv. 1</b><span id="sTitle">Larve de canapé</span><div class="lvl"><i id="sBar" style="width:0"></i></div></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.play{padding-block:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px}
+@media(max-width:820px){.play{grid-template-columns:minmax(0,1fr)}}
+.lab{font-weight:700;margin:0 0 8px}
+.flemme{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.flemme button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;text-align:left;min-height:88px}
+.flemme button b{font-size:17px}
+.flemme button small{font-size:13px;font-weight:400;color:var(--mute)}
+.flemme button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.flemme button[aria-pressed=true] small{color:inherit;opacity:.8}
+.bat{display:flex;gap:3px;margin-bottom:4px}.bat i{width:10px;height:14px;border:2px solid currentColor;border-radius:3px}.bat i.on{background:currentColor}
+@media(max-width:460px){.flemme{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.why{margin-top:22px;border-left:5px solid var(--hot);padding:6px 0 6px 14px}
+.why q{display:block;font-size:20px;font-weight:700;quotes:none}
+.mission{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:8px 8px 0 var(--hot);display:flex;flex-direction:column;gap:16px;min-height:330px}
+.mtag{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.mtag span{border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-weight:600}
+.mission h3{font-size:clamp(26px,3.6vw,38px)}
+.mission .pts{font-size:46px;font-weight:800;color:var(--hot);line-height:1}
+.mission .pts small{font-size:16px;color:var(--mute);font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.go{background:var(--hot);color:#fff;border-color:var(--hot);font-size:18px;padding:10px 22px}
+.draw{background:var(--sun);color:#141414;border-color:#141414;font-size:20px;padding:14px 26px}
+.toast{min-height:24px;font-weight:600;color:var(--blue)}
+</style>
+<main class="wrap play" id="jouer">
+  <section>
+    <p class="lab">1. Ton niveau de flemme, là, maintenant</p>
+    <div class="flemme" id="flemme"></div>
+    <p class="lab">2. Plutôt quel genre de truc ?</p>
+    <div class="cats" id="cats"></div>
+    <div class="why" id="why"></div>
+  </section>
+  <section class="mission" id="mission" aria-live="polite"></section>
+</main>
+
+<style>
+.band{border-top:3px solid var(--line);padding-block:30px}
+.band .head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.rew{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.rcard{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.rcard b{font-size:18px;line-height:1.2}
+.rcard .cost{font-weight:800;font-size:22px}
+.rcard .meter{height:8px;border-radius:5px;background:light-dark(#eee6d2,#333);overflow:hidden}.rcard .meter i{display:block;height:100%;background:var(--sun)}
+.rcard.ok{border-color:var(--hot);box-shadow:4px 4px 0 var(--hot)}
+.rcard .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.x{border:0;background:none;min-height:36px;padding:4px 8px;color:var(--mute);font-weight:500}
+form.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+form.add input[type=text]{flex:1 1 220px}
+form.add input[type=number]{width:110px}
+</style>
+<section class="band" id="recompenses">
+  <div class="wrap">
+    <div class="head"><h2>Récompenses</h2><span class="muted">Exemples de départ, change-les pour des trucs qui te font vraiment envie.</span></div>
+    <div class="rew" id="rew"></div>
+    <form class="add" id="fRew">
+      <input type="text" id="rewName" placeholder="Nouvelle récompense (ex. place de ciné)" aria-label="Nom de la récompense" required>
+      <input type="number" id="rewCost" min="5" step="5" value="50" aria-label="Coût en points" required>
+      <button type="submit">Ajouter</button>
+    </form>
+  </div>
+</section>
+
+<style>
+.reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.reasons li{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;font-weight:600}
+.reasons li span{flex:1}
+.hint{background:light-dark(#fff1c2,#2a2516);border-radius:12px;padding:12px 14px;font-size:15px}
+.days{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:2px solid var(--line);padding-top:16px}
+.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mute)}
+.days div i{display:block;width:100%;background:var(--hot);border-radius:4px 4px 0 0;min-height:2px}
+.days div.today i{background:var(--blue)}
+.dl{display:flex;gap:4px;font-size:12px;color:var(--mute)}.dl span{flex:1;text-align:center}
+.log{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.log li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid light-dark(#e6dcc6,#333);padding:4px 0}
+.log li em{font-style:normal;font-weight:800;white-space:nowrap}
+.log li em.neg{color:var(--hot)}
+</style>
+<section class="band" id="raisons">
+  <div class="wrap grid2">
+    <div>
+      <div class="head"><h2>Mes vraies raisons</h2></div>
+      <div class="hint" id="reasonHint">Pas « parce que c'est bon pour la santé ». Des trucs à toi, concrets. Par exemple : qu'est-ce que tu veux pouvoir faire dans 6 mois que tu ne fais pas aujourd'hui ? Comment tu veux te sentir le dimanche soir ? Qu'est-ce que tu veux que la nouvelle maison soit, toi dedans ?</div>
+      <ul class="reasons" id="reasons" style="margin-top:12px"></ul>
+      <form class="add" id="fReason">
+        <input type="text" id="reasonTxt" placeholder="Ma raison…" aria-label="Nouvelle raison" required>
+        <button type="submit">Ajouter</button>
+      </form>
+    </div>
+    <div>
+      <div class="head"><h2>14 derniers jours</h2><span class="muted" id="weekSum"></span></div>
+      <div class="days" id="days"></div>
+      <div class="dl" id="dl"></div>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.task{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.task span{flex:1;font-size:15px}
+.task small{font-weight:800;white-space:nowrap}
+.task button{min-height:36px;padding:4px 10px;font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rules{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font-size:15px}
+.rules b{color:var(--hot)}
+footer{padding:20px 0 40px;font-size:13px}
+</style>
+<section class="band" id="taches">
+  <div class="wrap">
+    <div class="head"><h2>Toutes les missions</h2><span class="muted">Tu peux aussi choisir toi-même, ou ajouter les tiennes.</span></div>
+    <div class="filters">
+      <select id="tCat" aria-label="Filtrer par catégorie"></select>
+      <select id="tLvl" aria-label="Filtrer par niveau"></select>
+    </div>
+    <div class="tasks" id="tasks"></div>
+    <form class="add" id="fTask">
+      <input type="text" id="taskTxt" placeholder="Nouvelle mission (ex. 20 min de vélo)" aria-label="Nouvelle mission" required>
+      <select id="taskCat" aria-label="Catégorie"></select>
+      <select id="taskLvl" aria-label="Niveau d'effort"></select>
+      <button type="submit">Ajouter</button>
+    </form>
+    <div class="rules" id="rules"></div>
+  </div>
+</section>
+<footer class="wrap muted" id="saveState">Chargement…</footer>
+
+<script>
+{
+const LV=[
+ {n:'Zombie',d:'Je bouge pas du canapé',p:5,t:'2 min'},
+ {n:'Mou',d:'Un petit truc, à la rigueur',p:10,t:'10-15 min'},
+ {n:'Ça peut aller',d:'Je peux faire un vrai effort',p:20,t:'30 min'},
+ {n:'Chaud',d:'Aujourd\'hui je suis une machine',p:35,t:'1 h et +'}];
+const CAT={all:'Peu importe',move:'Bouger',food:'Manger',home:'Maison'};
+const TITLES=['Larve de canapé','Réveillé','Apprenti','Débrouillard','Régulier','Solide','Machine','Légende locale','Inarrêtable','Boss final'];
+const T=(c,l,x)=>({id:c+l+'-'+x.slice(0,18).replace(/\W/g,''),c,l,x});
+const BASE=[
+ T('move',1,'10 squats pendant que quelque chose charge'),T('move',1,'3 min d\'étirements, même sur le canapé'),T('move',1,'Marcher 5 min, dehors ou dans la maison'),T('move',1,'Monter et descendre les escaliers 2 fois'),T('move',1,'1 chanson : danse seul dans le salon'),
+ T('food',1,'Boire un grand verre d\'eau'),T('food',1,'Ajouter un fruit à ton prochain repas'),T('food',1,'Pizza ce soir ? OK, mais avec une salade en sachet à côté'),T('food',1,'Noter 3 repas simples que tu aimes bien'),T('food',1,'Poser une pomme ou une banane sur ton bureau'),
+ T('home',1,'Ranger 5 objets qui traînent'),T('home',1,'Jeter tous les emballages qui traînent'),T('home',1,'Lancer une machine'),T('home',1,'Faire ton lit'),T('home',1,'Un coup d\'éponge sur le plan de travail'),
+ T('move',2,'Marche de 15 min dehors, sans téléphone dans la main'),T('move',2,'Vidéo de mobilité ou yoga de 10 min'),T('move',2,'3 séries de 10 pompes (sur les genoux, ça compte)'),T('move',2,'15 min à réviser des pas de danse'),T('move',2,'Pause active : 10 min de marche entre deux réunions'),
+ T('food',2,'Pâtes + une poêlée de légumes surgelés'),T('food',2,'Omelette et salade'),T('food',2,'Liste de courses pour 3 vrais repas'),T('food',2,'Un petit-déj fait maison (œufs, pain complet, fruit)'),T('food',2,'Préparer ton déjeuner de demain'),
+ T('home',2,'Aspirateur dans une pièce'),T('home',2,'Toute la vaisselle'),T('home',2,'Étendre ou plier une machine'),T('home',2,'Nettoyer les toilettes'),T('home',2,'Sortir poubelles et recyclage'),
+ T('move',3,'Marche rapide de 30 min'),T('move',3,'Séance renfo de 20 min en vidéo'),T('move',3,'30 min de vélo'),T('move',3,'Aller danser (cours ou soirée)'),
+ T('food',3,'Cuisiner un vrai plat : curry, chili, gratin…'),T('food',3,'Faire les courses avec une liste, sans plats industriels'),T('food',3,'Cuisiner en double : une portion pour demain'),
+ T('home',3,'Ménage complet d\'une pièce'),T('home',3,'Salle de bain à fond'),T('home',3,'Vider et ranger un carton du déménagement'),T('home',3,'Changer les draps + une machine'),
+ T('move',4,'Balade d\'une heure et plus (au bord de l\'Erdre ?)'),T('move',4,'30 à 45 min de marche-course'),T('move',4,'Séance de salle de sport ou piscine'),T('move',4,'Cours de danse + entraînement'),
+ T('food',4,'Batch cooking : 3-4 repas pour la semaine'),T('food',4,'Tester une recette que tu n\'as jamais faite'),T('food',4,'Inviter quelqu\'un et cuisiner pour lui'),
+ T('home',4,'Grand ménage de toute la maison'),T('home',4,'Vider et ranger 3 cartons'),T('home',4,'Organiser la cuisine : placards, frigo, épices')];
+const RBASE=[['Un épisode de série sans culpabilité',15],['Un dessert de la boulangerie',30],['Soirée glandouille assumée, zéro mission',40],['Une vraie pizza de pizzeria (pas surgelée)',60],['Un objet déco ou une plante pour la maison',120],['Un nouvel équipement de sport',250],['Un resto avec quelqu\'un que tu aimes bien',300]].map(([n,c],i)=>({id:'r'+i,n,c}));
+const KEY='quete-v1';
+const fresh=()=>({hist:[],custom:[],removed:[],rewards:RBASE,reasons:[],lvl:2,cat:'all'});
+let S=fresh(),cur=null,db=null,ready=false,lastId=null,saveT=null,rerolls=0;
+try{const c=localStorage.getItem(KEY);if(c)S=Object.assign(fresh(),JSON.parse(c))}catch(e){}
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pool=()=>BASE.filter(t=>!S.removed.includes(t.id)).concat(S.custom);
+const earned=()=>S.hist.filter(h=>h.p>0).reduce((a,h)=>a+h.p,0);
+const balance=()=>S.hist.reduce((a,h)=>a+h.p,0);
+const lvlOf=xp=>{const l=Math.floor(Math.sqrt(xp/40));return{l:l+1,from:40*l*l,to:40*(l+1)**2}};
+function streak(){const days=new Set(S.hist.filter(h=>h.p>0).map(h=>h.d));let d=new Date(),n=0;if(!days.has(dk(d)))d.setDate(d.getDate()-1);while(days.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
+
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(!db||!ready){$('saveState').textContent='Enregistré sur cet appareil.';return}
+ clearTimeout(saveT);saveT=setTimeout(async()=>{
+  try{await db.doc('app/state').set(JSON.parse(JSON.stringify(S)));$('saveState').textContent='Enregistré, retrouvable sur tous tes appareils.'}
+  catch(e){$('saveState').textContent='Pas pu enregistrer en ligne, gardé sur cet appareil.'}},400);
+}
+
+function renderStats(){
+ const xp=earned(),L=lvlOf(xp);
+ $('sPts').textContent=balance();$('sStreak').textContent=streak();
+ $('sLvl').textContent='Niv. '+L.l;$('sTitle').textContent=TITLES[Math.min(L.l-1,TITLES.length-1)]+' · '+xp+' XP';
+ $('sBar').style.width=Math.round((xp-L.from)/(L.to-L.from)*100)+'%';
+}
+function renderPick(){
+ $('flemme').innerHTML=LV.map((v,i)=>`<button type="button" data-l="${i+1}" aria-pressed="${S.lvl==i+1}"><span class="bat">${[1,2,3,4].map(k=>`<i class="${k<=i+1?'on':''}"></i>`).join('')}</span><b>${v.n}</b><small>${v.d}</small></button>`).join('');
+ $('cats').innerHTML=Object.entries(CAT).map(([k,v])=>`<button type="button" data-c="${k}" aria-pressed="${S.cat==k}">${v}</button>`).join('');
+ const r=S.reasons;
+ $('why').innerHTML=r.length?`<span class="muted">Pourquoi tu fais ça :</span><q>${esc(r[Math.floor(Math.random()*r.length)].t)}</q>`:`<span class="muted">Pourquoi tu fais ça :</span><q><a href="#raisons" style="color:inherit">Écris tes vraies raisons plus bas</a>, elles s'afficheront ici.</q>`;
+}
+function bonusFor(t){
+ const today=dk(),b=[];
+ if(!S.hist.some(h=>h.d==today&&h.p>0))b.push(['Premier pas du jour',5]);
+ if(S.lvl==1&&t.l>=2)b.push(['Malgré la flemme',10]);
+ return b;
+}
+function renderMission(){
+ const m=$('mission');
+ if(!cur){
+  const n=S.hist.filter(h=>h.d==dk()&&h.p>0).length;
+  m.innerHTML=`<div class="mtag"><span>${n?n+' mission'+(n>1?'s':'')+' aujourd\'hui':'Rien encore aujourd\'hui, et c\'est ok'}</span></div><h3>Prêt ? Tire une mission.</h3><p class="muted" style="margin:0">Tu as choisi « ${LV[S.lvl-1].n} » : je te proposerai un truc d'environ ${LV[S.lvl-1].t}. Si ça ne te va pas, tu relances, sans pénalité.</p><div class="toast" id="toast"></div><div class="acts"><button type="button" class="draw" id="bDraw">Tirer une mission</button></div>`;
+  return}
+ const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
+ m.innerHTML=`<div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" id="bDraw">Autre chose${rerolls?' ('+rerolls+')':''}</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="x" id="bSkip">Pas maintenant</button></div>`;
+}
+function draw(lvl=S.lvl){
+ let c=pool().filter(t=>t.l==lvl&&(S.cat=='all'||t.c==S.cat));
+ if(c.length>1)c=c.filter(t=>t.id!==lastId);
+ if(!c.length){cur=null;renderMission();$('toast').textContent='Aucune mission pour ce choix, ajoutes-en une plus bas.';return}
+ cur=c[Math.floor(Math.random()*c.length)];lastId=cur.id;renderMission();
+}
+function done(t){
+ const b=bonusFor(t),p=LV[t.l-1].p+b.reduce((a,x)=>a+x[1],0);
+ S.hist.unshift({id:Date.now().toString(36),d:dk(),x:t.x,c:t.c,p});
+ const st=streak();
+ if(st>0&&st%7==0&&!S.hist.some(h=>h.d==dk()&&h.bonus)){S.hist.unshift({id:Date.now().toString(36)+'s',d:dk(),x:`Série de ${st} jours`,c:'bonus',p:25,bonus:1})}
+ S.hist=S.hist.slice(0,400);cur=null;rerolls=0;save();all();
+ $('toast').textContent=`+${p} points. Bien joué.`+(st>1?` ${st} jours d'affilée.`:'');
+}
+function renderRewards(){
+ const bal=balance();
+ $('rew').innerHTML=S.rewards.map(r=>{const ok=bal>=r.c;return`<div class="rcard ${ok?'ok':''}"><b>${esc(r.n)}</b><div class="meter"><i style="width:${Math.min(100,Math.round(bal/r.c*100))}%"></i></div><div class="row"><span class="cost">${r.c} pts</span><span>${ok?'':'encore '+(r.c-bal)}</span></div><div class="row"><button type="button" data-buy="${esc(r.id)}" ${ok?'':'disabled'}>Je me l'offre</button><button type="button" class="x" data-delr="${esc(r.id)}" aria-label="Supprimer">Retirer</button></div></div>`}).join('');
+}
+function renderReasons(){
+ $('reasons').innerHTML=S.reasons.map(r=>`<li><span>${esc(r.t)}</span><button type="button" class="x" data-delw="${esc(r.id)}" aria-label="Supprimer cette raison">Retirer</button></li>`).join('');
+ $('reasonHint').style.display=S.reasons.length>2?'none':'';
+}
+function renderHist(){
+ const days=[],now=new Date();
+ for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const k=dk(d);days.push({k,d,p:S.hist.filter(h=>h.d==k&&h.p>0).reduce((a,h)=>a+h.p,0)})}
+ const mx=Math.max(40,...days.map(d=>d.p));
+ $('days').innerHTML=days.map((d,i)=>`<div class="${i==13?'today':''}" title="${d.p} pts">${d.p||''}<i style="height:${d.p/mx*100}%"></i></div>`).join('');
+ $('dl').innerHTML=days.map(d=>`<span>${'DLMMJVS'[d.d.getDay()]}</span>`).join('');
+ $('weekSum').textContent=days.slice(7).reduce((a,d)=>a+d.p,0)+' pts ces 7 jours';
+ $('log').innerHTML=S.hist.slice(0,40).map(h=>`<li><span>${esc(h.x)} <span class="muted">· ${h.d.slice(8)}/${h.d.slice(5,7)}</span></span><span style="display:flex;gap:6px;align-items:center"><em class="${h.p<0?'neg':''}">${h.p>0?'+':''}${h.p}</em><button type="button" class="x" data-undo="${esc(h.id)}" aria-label="Annuler">Annuler</button></span></li>`).join('')||'<li class="muted">Ton historique apparaîtra ici.</li>';
+}
+function renderTasks(){
+ const fc=$('tCat').value||'all',fl=+($('tLvl').value||0);
+ $('tasks').innerHTML=pool().filter(t=>(fc=='all'||t.c==fc)&&(!fl||t.l==fl)).sort((a,b)=>a.l-b.l).map(t=>`<div class="task"><small>${LV[t.l-1].p}</small><span>${esc(t.x)}</span><button type="button" data-do="${esc(t.id)}">Faire</button><button type="button" class="x" data-delt="${esc(t.id)}" aria-label="Supprimer">×</button></div>`).join('');
+}
+function all(){renderStats();renderPick();renderMission();renderRewards();renderReasons();renderHist();renderTasks()}
+
+const catOpts=Object.entries(CAT).map(([k,v])=>`<option value="${k}">${k=='all'?'Toutes catégories':v}</option>`).join('');
+$('tCat').innerHTML=catOpts;$('tLvl').innerHTML='<option value="0">Tous niveaux</option>'+LV.map((v,i)=>`<option value="${i+1}">${v.n} (${v.p} pts)</option>`).join('');
+$('taskCat').innerHTML=catOpts.replace(/<option value="all">[^<]*<\/option>/,'');$('taskLvl').innerHTML=LV.map((v,i)=>`<option value="${i+1}">${v.n} · ${v.t}</option>`).join('');
+$('rules').innerHTML=LV.map(v=>`<span>${v.n} : <b>${v.p} pts</b></span>`).join('')+'<span>Premier pas du jour : <b>+5</b></span><span>Zombie qui fait plus que prévu : <b>+10</b></span><span>Chaque 7 jours d\'affilée : <b>+25</b></span>';
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.l){S.lvl=+d.l;cur=null;save();renderPick();renderMission()}
+ else if(d.c){S.cat=d.c;cur=null;save();renderPick();renderMission()}
+ else if(b.id=='bDraw'){if(cur)rerolls++;draw()}
+ else if(b.id=='bLower'&&cur){draw(cur.l-1)}
+ else if(b.id=='bSkip'){cur=null;rerolls=0;renderMission()}
+ else if(b.id=='bDone'&&cur){done(cur)}
+ else if(d.do){const t=pool().find(x=>x.id==d.do);if(t){cur=t;renderMission();$('jouer').scrollIntoView({behavior:'smooth'})}}
+ else if(d.delt){if(d.delt.startsWith('u'))S.custom=S.custom.filter(t=>t.id!=d.delt);else S.removed.push(d.delt);save();renderTasks()}
+ else if(d.buy){const r=S.rewards.find(x=>x.id==d.buy);if(r&&balance()>=r.c){S.hist.unshift({id:Date.now().toString(36),d:dk(),x:'Récompense : '+r.n,c:'reward',p:-r.c});save();all();$('recompenses').scrollIntoView({behavior:'smooth'})}}
+ else if(d.delr){S.rewards=S.rewards.filter(x=>x.id!=d.delr);save();renderRewards()}
+ else if(d.delw){S.reasons=S.reasons.filter(x=>x.id!=d.delw);save();renderReasons();renderPick()}
+ else if(d.undo){S.hist=S.hist.filter(h=>h.id!=d.undo);save();all()}
+});
+$('tCat').onchange=$('tLvl').onchange=renderTasks;
+$('fRew').onsubmit=e=>{e.preventDefault();const n=$('rewName').value.trim(),c=Math.max(5,+$('rewCost').value||50);if(!n)return;S.rewards.push({id:'u'+Date.now().toString(36),n,c});S.rewards.sort((a,b)=>a.c-b.c);e.target.reset();save();renderRewards()};
+$('fReason').onsubmit=e=>{e.preventDefault();const t=$('reasonTxt').value.trim();if(!t)return;S.reasons.push({id:'w'+Date.now().toString(36),t});e.target.reset();save();renderReasons();renderPick()};
+$('fTask').onsubmit=e=>{e.preventDefault();const x=$('taskTxt').value.trim();if(!x)return;S.custom.push({id:'u'+Date.now().toString(36),c:$('taskCat').value,l:+$('taskLvl').value,x});$('taskTxt').value='';save();renderTasks()};
+
+all();
+$('saveState').textContent='Enregistré sur cet appareil.';
+(async()=>{
+ try{
+  db=await window.claude?.use?.('db');if(!db)return;
+  const to=setTimeout(()=>{if(!ready)$('saveState').textContent='Synchro lente, tes données restent sur cet appareil.'},10000);
+  const snap=await db.doc('app/state').get();clearTimeout(to);
+  if(snap.exists){S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all()}
+  ready=true;
+  $('saveState').textContent='Synchronisé sur tous tes appareils.';
+  if(!snap.exists&&S.hist.length)save();
+ }catch(e){$('saveState').textContent='Mode hors ligne : sauvegarde sur cet appareil.'}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#rewName,#rewCost,#reasonTxt,#taskTxt,#taskCat,#taskLvl,#tCat,#tLvl').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
