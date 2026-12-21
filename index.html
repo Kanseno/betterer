@@ -42,7 +42,7 @@ input,select,textarea{border:2px solid var(--line);background:var(--card);border
   <div class="wrap">
     <div>
       <h1>Mode quête</h1>
-      <p>Dis combien t'as la flemme, je te donne une mission à ta taille. Chaque mission rapporte des points, les points paient tes récompenses.</p>
+      <p>Glisse à droite les missions que tu acceptes, à gauche celles que tu zappes. Filtre par flemme si tu veux. Chaque mission rapporte des points, les points paient tes récompenses.</p>
     </div>
     <div class="stats">
       <div class="stat"><b id="sPts">0</b><span>points à dépenser</span></div>
@@ -100,7 +100,8 @@ input,select,textarea{border:2px solid var(--line);background:var(--card);border
 </style>
 <main class="wrap play" id="jouer">
   <section>
-    <p class="lab">1. Ton niveau de flemme, là, maintenant</p>
+    <p class="lab">1. Filtrer par flemme <span class="muted" style="font-weight:400">(optionnel)</span></p>
+    <p class="muted" id="flemmeHint" style="margin:-4px 0 10px;font-size:14px"></p>
     <div class="flemme" id="flemme"></div>
     <p class="lab">2. Plutôt quel genre de truc ?</p>
     <div class="cats" id="cats"></div>
@@ -183,6 +184,8 @@ form.add input[type=number]{width:110px}
 .rules{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font-size:15px}
 .rules b{color:var(--hot)}
 footer{padding:20px 0 40px;font-size:13px}
+.imp{margin-top:18px}.imp summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.imp textarea{width:100%;resize:vertical}.imp .add{align-items:center}
 </style>
 <section class="band" id="taches">
   <div class="wrap">
@@ -198,6 +201,14 @@ footer{padding:20px 0 40px;font-size:13px}
       <select id="taskLvl" aria-label="Niveau d'effort"></select>
       <button type="submit">Ajouter</button>
     </form>
+    <details class="imp">
+      <summary>Importer une liste de tâches à faire une fois</summary>
+      <p class="muted">Une tâche par ligne : <code>titre ; niveau 1 à 4 ; échéance JJ/MM/AAAA</code>. Le niveau et l'échéance sont facultatifs (niveau 2 par défaut). Une tâche importée quitte la pioche une fois faite. Tout reste dans ce navigateur.</p>
+      <form id="fImp">
+        <textarea id="impTxt" rows="6" aria-label="Tâches à importer, une par ligne" placeholder="Monter une étagère ; 3&#10;Appeler la mairie ; 1 ; 15/01/2027"></textarea>
+        <div class="add" style="margin-top:8px"><select id="impCat" aria-label="Catégorie des tâches importées"></select><button type="submit">Importer</button><span class="toast" id="impMsg"></span></div>
+      </form>
+    </details>
     <div class="rules" id="rules"></div>
   </div>
 </section>
@@ -210,7 +221,7 @@ const LV=[
  {n:'Mou',d:'Un petit truc, à la rigueur',p:10,t:'10-15 min'},
  {n:'Ça peut aller',d:'Je peux faire un vrai effort',p:20,t:'30 min'},
  {n:'Chaud',d:'Aujourd\'hui je suis une machine',p:35,t:'1 h et +'}];
-const CAT={all:'Peu importe',move:'Bouger',food:'Manger',home:'Maison'};
+const CAT={all:'Peu importe',move:'Bouger',food:'Manger',home:'Maison',dem:'Déménagement'};
 const TITLES=['Larve de canapé','Réveillé','Apprenti','Débrouillard','Régulier','Solide','Machine','Légende locale','Inarrêtable','Boss final'];
 const T=(c,l,x)=>({id:c+l+'-'+x.slice(0,18).replace(/\W/g,''),c,l,x});
 const BASE=[
@@ -228,14 +239,19 @@ const BASE=[
  T('home',4,'Grand ménage de toute la maison'),T('home',4,'Vider et ranger 3 cartons'),T('home',4,'Organiser la cuisine : placards, frigo, épices')];
 const RBASE=[['Un épisode de série sans culpabilité',15],['Un dessert de la boulangerie',30],['Soirée glandouille assumée, zéro mission',40],['Une vraie pizza de pizzeria (pas surgelée)',60],['Un objet déco ou une plante pour la maison',120],['Un nouvel équipement de sport',250],['Un resto avec quelqu\'un que tu aimes bien',300]].map(([n,c],i)=>({id:'r'+i,n,c}));
 const KEY='quete-v1';
-const fresh=()=>({hist:[],custom:[],removed:[],rewards:RBASE,reasons:[],lvl:2,cat:'all'});
+const fresh=()=>({hist:[],custom:[],removed:[],rewards:RBASE,reasons:[],lvl:0,cat:'all',mode:'swipe'});
+// v2 : swipe par défaut et flemme sans filtre, appliqué une fois aux données existantes.
+const migrate=()=>{if(!(S.v>=2)){S.v=2;S.mode='swipe';S.lvl=0}};
 let S=fresh(),cur=null,acc=false,db=null,ready=false,lastId=null,saveT=null,rerolls=0;
 try{const c=localStorage.getItem(KEY);if(c)S=Object.assign(fresh(),JSON.parse(c))}catch(e){}
+migrate();
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dk=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const pool=()=>BASE.filter(t=>!S.removed.includes(t.id)).concat(S.custom);
+const pool=()=>BASE.concat(S.custom).filter(t=>!S.removed.includes(t.id));
+const ddmm=d=>d.slice(8)+'/'+d.slice(5,7);
+const xtags=t=>(t.once?'<span>Une seule fois</span>':'')+(t.d?`<span>${t.d<dk()?'En retard · prévu le ':'Avant le '}${ddmm(t.d)}</span>`:'');
 const earned=()=>S.hist.filter(h=>h.p>0).reduce((a,h)=>a+h.p,0);
 const balance=()=>S.hist.reduce((a,h)=>a+h.p,0);
 const lvlOf=xp=>{const l=Math.floor(Math.sqrt(xp/40));return{l:l+1,from:40*l*l,to:40*(l+1)**2}};
@@ -257,6 +273,7 @@ function renderStats(){
 }
 function renderPick(){
  $('flemme').innerHTML=LV.map((v,i)=>`<button type="button" data-l="${i+1}" aria-pressed="${S.lvl==i+1}"><span class="bat">${[1,2,3,4].map(k=>`<i class="${k<=i+1?'on':''}"></i>`).join('')}</span><b>${v.n}</b><small>${v.d}</small></button>`).join('');
+ $('flemmeHint').textContent=S.lvl?'Touche à nouveau le niveau choisi pour enlever le filtre.':'Aucun filtre : la difficulté est tirée au hasard.';
  $('cats').innerHTML=Object.entries(CAT).map(([k,v])=>`<button type="button" data-c="${k}" aria-pressed="${S.cat==k}">${v}</button>`).join('');
  const r=S.reasons;
  $('why').innerHTML=r.length?`<span class="muted">Pourquoi tu fais ça :</span><q>${esc(r[Math.floor(Math.random()*r.length)].t)}</q>`:`<span class="muted">Pourquoi tu fais ça :</span><q><a href="#raisons" style="color:inherit">Écris tes vraies raisons plus bas</a>, elles s'afficheront ici.</q>`;
@@ -274,23 +291,23 @@ function renderMission(){
  if(S.mode=='swipe')return renderSwipe(m);
  if(!cur){
   const n=S.hist.filter(h=>h.d==dk()&&h.p>0).length;
-  m.innerHTML=`<div class="mtag"><span>${n?n+' mission'+(n>1?'s':'')+' aujourd\'hui':'Rien encore aujourd\'hui, et c\'est ok'}</span></div><h3>Prêt ? Tire une mission.</h3><p class="muted" style="margin:0">Tu as choisi « ${LV[S.lvl-1].n} » : je te proposerai un truc d'environ ${LV[S.lvl-1].t}. Si ça ne te va pas, tu relances, sans pénalité.</p><div class="toast" id="toast"></div><div class="acts"><button type="button" class="draw" id="bDraw">Tirer une mission</button></div>`;
+  m.innerHTML=`<div class="mtag"><span>${n?n+' mission'+(n>1?'s':'')+' aujourd\'hui':'Rien encore aujourd\'hui, et c\'est ok'}</span></div><h3>Prêt ? Tire une mission.</h3><p class="muted" style="margin:0">${S.lvl?`Tu as choisi « ${LV[S.lvl-1].n} » : je te proposerai un truc d'environ ${LV[S.lvl-1].t}.`:'Pas de filtre de flemme : la difficulté sera tirée au hasard.'} Si ça ne te va pas, tu relances, sans pénalité.</p><div class="toast" id="toast"></div><div class="acts"><button type="button" class="draw" id="bDraw">Tirer une mission</button></div>`;
   m.insertAdjacentHTML('afterbegin',modeBar());
   return}
  const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
- m.innerHTML=`<div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" id="bDraw">Autre chose${rerolls?' ('+rerolls+')':''}</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="x" id="bSkip">Pas maintenant</button></div>`;
+ m.innerHTML=`<div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${xtags(cur)}${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" id="bDraw">Autre chose${rerolls?' ('+rerolls+')':''}</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="x" id="bSkip">Pas maintenant</button></div>`;
  m.insertAdjacentHTML('afterbegin',modeBar());
 }
 function renderSwipe(m){
  if(acc&&cur){
   const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
-  m.innerHTML=modeBar()+`<div class="mtag"><span>Quête acceptée</span><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span></div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" class="x" id="bDrop">Abandonner</button></div>`;
+  m.innerHTML=modeBar()+`<div class="mtag"><span>Quête acceptée</span><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${xtags(cur)}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" class="x" id="bDrop">Abandonner</button></div>`;
   return}
  acc=false;
  if(!cur){cur=pick();if(cur)lastId=cur.id}
- if(!cur){m.innerHTML=modeBar()+`<h3>Plus de cartes ici.</h3><p class="muted" style="margin:0">Aucune mission pour ce niveau et cette catégorie : change de choix ou ajoutes-en une plus bas.</p><div class="toast" id="toast"></div>`;return}
+ if(!cur){m.innerHTML=modeBar()+`<h3>Plus de cartes ici.</h3><p class="muted" style="margin:0">Aucune mission pour ce filtre : change de choix ou ajoutes-en une plus bas.</p><div class="toast" id="toast"></div>`;return}
  const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
- m.innerHTML=modeBar()+`<p class="muted swhint">Glisse à droite pour accepter, à gauche pour refuser${rerolls?' · '+rerolls+' refusée'+(rerolls>1?'s':''):''}.</p><div class="deck"><div class="scard back" aria-hidden="true"></div><article class="scard" id="sCard" aria-label="Mission proposée : ${esc(cur.x)}"><span class="stamp yes" aria-hidden="true">Go</span><span class="stamp no" aria-hidden="true">Nope</span><div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div></article></div><div class="toast" id="toast"></div><div class="swacts"><button type="button" class="round no" id="bNo" aria-label="Refuser la mission" title="Refuser (flèche gauche)">✕</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="round yes" id="bYes" aria-label="Accepter la mission" title="Accepter (flèche droite)">✓</button></div>`;
+ m.innerHTML=modeBar()+`<p class="muted swhint">Glisse à droite pour accepter, à gauche pour refuser${rerolls?' · '+rerolls+' refusée'+(rerolls>1?'s':''):''}.</p><div class="deck"><div class="scard back" aria-hidden="true"></div><article class="scard" id="sCard" aria-label="Mission proposée : ${esc(cur.x)}"><span class="stamp yes" aria-hidden="true">Go</span><span class="stamp no" aria-hidden="true">Nope</span><div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${xtags(cur)}${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div></article></div><div class="toast" id="toast"></div><div class="swacts"><button type="button" class="round no" id="bNo" aria-label="Refuser la mission" title="Refuser (flèche gauche)">✕</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="round yes" id="bYes" aria-label="Accepter la mission" title="Accepter (flèche droite)">✓</button></div>`;
  bindSwipe($('sCard'));
 }
 function bindSwipe(el){
@@ -318,10 +335,14 @@ function fling(right){
  el.querySelector(right?'.stamp.yes':'.stamp.no').style.opacity=1;
  setTimeout(()=>{flinging=false;if(right){acc=true;rerolls=0;renderMission();$('toast').textContent='Quête acceptée. Reviens ici quand c\'est fait.'}else{rerolls++;cur=pick();if(cur)lastId=cur.id;renderMission()}},matchMedia('(prefers-reduced-motion:reduce)').matches?0:230);
 }
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function pick(lvl=S.lvl){
- let c=pool().filter(t=>t.l==lvl&&(S.cat=='all'||t.c==S.cat));
+ let c=pool().filter(t=>(!lvl||t.l==lvl)&&(S.cat=='all'||t.c==S.cat));
  if(c.length>1)c=c.filter(t=>t.id!==lastId);
- return c.length?c[Math.floor(Math.random()*c.length)]:null;
+ if(!c.length)return null;
+ // Sans filtre : d'abord une difficulté au hasard, puis une mission de cette difficulté.
+ if(!lvl){const l=rnd([...new Set(c.map(t=>t.l))]);c=c.filter(t=>t.l==l)}
+ return rnd(c);
 }
 function draw(lvl=S.lvl){
  cur=pick(lvl);
@@ -330,7 +351,8 @@ function draw(lvl=S.lvl){
 }
 function done(t){
  const b=bonusFor(t),p=LV[t.l-1].p+b.reduce((a,x)=>a+x[1],0);
- S.hist.unshift({id:Date.now().toString(36),d:dk(),x:t.x,c:t.c,p});
+ S.hist.unshift(Object.assign({id:Date.now().toString(36),d:dk(),x:t.x,c:t.c,p},t.once?{tid:t.id}:{}));
+ if(t.once&&!S.removed.includes(t.id))S.removed.push(t.id);
  const st=streak();
  if(st>0&&st%7==0&&!S.hist.some(h=>h.d==dk()&&h.bonus)){S.hist.unshift({id:Date.now().toString(36)+'s',d:dk(),x:`Série de ${st} jours`,c:'bonus',p:25,bonus:1})}
  S.hist=S.hist.slice(0,400);cur=null;acc=false;rerolls=0;save();all();
@@ -355,18 +377,18 @@ function renderHist(){
 }
 function renderTasks(){
  const fc=$('tCat').value||'all',fl=+($('tLvl').value||0);
- $('tasks').innerHTML=pool().filter(t=>(fc=='all'||t.c==fc)&&(!fl||t.l==fl)).sort((a,b)=>a.l-b.l).map(t=>`<div class="task"><small>${LV[t.l-1].p}</small><span>${esc(t.x)}</span><button type="button" data-do="${esc(t.id)}">Faire</button><button type="button" class="x" data-delt="${esc(t.id)}" aria-label="Supprimer">×</button></div>`).join('');
+ $('tasks').innerHTML=pool().filter(t=>(fc=='all'||t.c==fc)&&(!fl||t.l==fl)).sort((a,b)=>a.l-b.l).map(t=>`<div class="task"><small>${LV[t.l-1].p}</small><span>${esc(t.x)}${t.d?` <span class="muted">· ${ddmm(t.d)}</span>`:''}</span><button type="button" data-do="${esc(t.id)}">Faire</button><button type="button" class="x" data-delt="${esc(t.id)}" aria-label="Supprimer">×</button></div>`).join('');
 }
 function all(){renderStats();renderPick();renderMission();renderRewards();renderReasons();renderHist();renderTasks()}
 
 const catOpts=Object.entries(CAT).map(([k,v])=>`<option value="${k}">${k=='all'?'Toutes catégories':v}</option>`).join('');
 $('tCat').innerHTML=catOpts;$('tLvl').innerHTML='<option value="0">Tous niveaux</option>'+LV.map((v,i)=>`<option value="${i+1}">${v.n} (${v.p} pts)</option>`).join('');
-$('taskCat').innerHTML=catOpts.replace(/<option value="all">[^<]*<\/option>/,'');$('taskLvl').innerHTML=LV.map((v,i)=>`<option value="${i+1}">${v.n} · ${v.t}</option>`).join('');
+$('taskCat').innerHTML=$('impCat').innerHTML=catOpts.replace(/<option value="all">[^<]*<\/option>/,'');$('impCat').value='dem';$('taskLvl').innerHTML=LV.map((v,i)=>`<option value="${i+1}">${v.n} · ${v.t}</option>`).join('');
 $('rules').innerHTML=LV.map(v=>`<span>${v.n} : <b>${v.p} pts</b></span>`).join('')+'<span>Premier pas du jour : <b>+5</b></span><span>Zombie qui fait plus que prévu : <b>+10</b></span><span>Chaque 7 jours d\'affilée : <b>+25</b></span>';
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.l){S.lvl=+d.l;if(!acc)cur=null;save();renderPick();renderMission()}
+ if(d.l){S.lvl=S.lvl==+d.l?0:+d.l;if(!acc)cur=null;save();renderPick();renderMission()}
  else if(d.c){S.cat=d.c;if(!acc)cur=null;save();renderPick();renderMission()}
  else if(d.mode){if(S.mode!=d.mode){S.mode=d.mode;acc=false;cur=null;rerolls=0;save();renderMission()}}
  else if(b.id=='bYes'){fling(true)}
@@ -381,7 +403,7 @@ document.addEventListener('click',e=>{
  else if(d.buy){const r=S.rewards.find(x=>x.id==d.buy);if(r&&balance()>=r.c){S.hist.unshift({id:Date.now().toString(36),d:dk(),x:'Récompense : '+r.n,c:'reward',p:-r.c});save();all();$('recompenses').scrollIntoView({behavior:'smooth'})}}
  else if(d.delr){S.rewards=S.rewards.filter(x=>x.id!=d.delr);save();renderRewards()}
  else if(d.delw){S.reasons=S.reasons.filter(x=>x.id!=d.delw);save();renderReasons();renderPick()}
- else if(d.undo){S.hist=S.hist.filter(h=>h.id!=d.undo);save();all()}
+ else if(d.undo){const h=S.hist.find(x=>x.id==d.undo);if(h?.tid)S.removed=S.removed.filter(x=>x!=h.tid);S.hist=S.hist.filter(h=>h.id!=d.undo);save();all()}
 });
 $('tCat').onchange=$('tLvl').onchange=renderTasks;
 document.addEventListener('keydown',e=>{
@@ -390,6 +412,14 @@ document.addEventListener('keydown',e=>{
 });
 $('fRew').onsubmit=e=>{e.preventDefault();const n=$('rewName').value.trim(),c=Math.max(5,+$('rewCost').value||50);if(!n)return;S.rewards.push({id:'u'+Date.now().toString(36),n,c});S.rewards.sort((a,b)=>a.c-b.c);e.target.reset();save();renderRewards()};
 $('fReason').onsubmit=e=>{e.preventDefault();const t=$('reasonTxt').value.trim();if(!t)return;S.reasons.push({id:'w'+Date.now().toString(36),t});e.target.reset();save();renderReasons();renderPick()};
+$('fImp').onsubmit=e=>{e.preventDefault();
+ const c=$('impCat').value,have=new Set(pool().map(t=>t.x.toLowerCase()));let n=0;
+ $('impTxt').value.split('\n').forEach((ln,i)=>{
+  const [x,l,d]=ln.split(';').map(v=>v.trim());if(!x||have.has(x.toLowerCase()))return;
+  const m=(d||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)||null,iso=(d||'').match(/^\d{4}-\d{2}-\d{2}$/)?d:m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):null;
+  const t={id:'u'+Date.now().toString(36)+i,c,l:Math.min(4,Math.max(1,+l||2)),x,once:1};if(iso)t.d=iso;
+  S.custom.push(t);have.add(x.toLowerCase());n++});
+ $('impTxt').value='';save();renderTasks();if(!acc)cur=null;renderMission();$('impMsg').textContent=n?n+' tâche'+(n>1?'s':'')+' importée'+(n>1?'s':'')+'.':'Rien de nouveau à importer.'};
 $('fTask').onsubmit=e=>{e.preventDefault();const x=$('taskTxt').value.trim();if(!x)return;S.custom.push({id:'u'+Date.now().toString(36),c:$('taskCat').value,l:+$('taskLvl').value,x});$('taskTxt').value='';save();renderTasks()};
 
 all();
@@ -399,7 +429,7 @@ $('saveState').textContent='Enregistré sur cet appareil.';
   db=await window.claude?.use?.('db');if(!db)return;
   const to=setTimeout(()=>{if(!ready)$('saveState').textContent='Synchro lente, tes données restent sur cet appareil.'},10000);
   const snap=await db.doc('app/state').get();clearTimeout(to);
-  if(snap.exists){S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all()}
+  if(snap.exists){S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all()}
   ready=true;
   $('saveState').textContent='Synchronisé sur tous tes appareils.';
   if(!snap.exists&&S.hist.length)save();
