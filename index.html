@@ -334,7 +334,7 @@ let tState='acc',rState='all';
 // Sauvegarde en ligne (Supabase). Adresse et clé « publishable » sont publiques par nature : c'est la connexion
 // et les règles de supabase/schema.sql qui protègent les données. Ne jamais mettre ici une clé « secret ».
 // Laisser vide désactive la sauvegarde en ligne.
-const CLOUD={url:'',key:''};
+const CLOUD={url:'https://thjsywotyvofukvliivu.supabase.co',key:'sb_publishable_LoDt675VZvmBxQGrjbQ6PQ_hqEfIYdp'};
 const SYNC='quete-sync',SESS='quete-session';
 // link : dernier état commun avec le serveur {uid,rev,base,at}. sess : connexion {access,refresh,exp,uid}.
 let link=null,sess=null,syncing=false,again=false,syncT=null,syncErr='';
