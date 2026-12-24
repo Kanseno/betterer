@@ -37,8 +37,22 @@ svg{display:block}
 .main{background:var(--sun);color:var(--ink);border-color:var(--ink)}
 .quiet{border-color:transparent;background:none;color:var(--mute);font-weight:500}
 
+/* Niveau */
+.level{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;text-align:left;border:0;background:none;padding:0;border-radius:14px}
+.level .num{grid-row:1/3;width:48px;height:48px;border-radius:14px;background:light-dark(#141414,#ffd23f);color:light-dark(#ffd23f,#141414);display:grid;place-items:center;font-size:26px;font-weight:800;line-height:1}
+.level .who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:18px;line-height:1.2}
+.level .who small{font-weight:500;font-size:14px;white-space:nowrap}
+.level .meter{grid-column:2;background:light-dark(#fff,#3a3a43);border:2px solid light-dark(#141414,#5a5a64);height:14px;border-radius:7px}
+.level .meter i{background:light-dark(#d92f12,#ffd23f);transition:width .5s}
+#dLevel{background:var(--sun);color:var(--ink);border-color:var(--ink)}
+#dLevel .big{font-size:150px;font-weight:800;line-height:.9}
+#dLevel h2{font-size:34px}
+#dLevel button{background:var(--ink);color:#fff;border-color:var(--ink);min-height:52px;font-size:18px}
+#dLevel :focus-visible{outline-color:var(--ink)}
+
 /* Accueil */
-#home{height:100dvh;min-height:520px;max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) var(--gap) calc(var(--dock) + 32px + var(--safe));display:flex;flex-direction:column;gap:12px}
+#home{height:100dvh;min-height:580px;max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) var(--gap) calc(var(--dock) + 32px + var(--safe));display:flex;flex-direction:column;gap:12px}
+.level,.quest,.tools{flex:none}
 .quest{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;padding:10px 14px;border-radius:16px;font-weight:500}
 .quest b{font-weight:800}
 .quest .state{font-size:14px;color:var(--mute);grid-column:1}
@@ -149,12 +163,12 @@ details[open] summary::before{content:'−'}
 .inline button{flex:none}
 .toast{position:fixed;bottom:calc(var(--dock) + 46px + var(--safe));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border:2px solid light-dark(#141414,#5a5a64);border-radius:14px;padding:6px 8px 6px 16px;min-height:52px;display:flex;align-items:center;gap:12px;font-weight:500;z-index:20}
 .toast button{background:none;border:0;color:var(--sun)}
-#home:not([hidden])~.toast{bottom:auto;top:calc(106px + env(safe-area-inset-top,0px))}
+#home:not([hidden])~.toast{bottom:auto;top:calc(166px + env(safe-area-inset-top,0px))}
 @media(max-width:350px){:root{--gap:10px}.dock a{width:44px}.swipe{gap:8px}.swipe button{width:56px;height:56px}}
 @media(min-width:760px){
  dialog{margin:auto;border-radius:26px;border-bottom:3px solid var(--line)}
  #dMatch{border-color:var(--ink)}
- #home{max-width:440px;padding-bottom:24px;max-height:860px}
+ #home{max-width:440px;padding-bottom:24px;max-height:920px}
  .swipe{position:static;justify-content:center;gap:28px;padding-top:14px}
  .list{grid-template-columns:1fr 1fr}
  .row{align-content:space-between}
@@ -174,6 +188,7 @@ details[open] summary::before{content:'−'}
 
 <main id="home">
   <h1 class="sr">Betterer</h1>
+  <button type="button" class="level" id="level" aria-haspopup="dialog"></button>
   <button type="button" class="quest" id="quest" aria-haspopup="dialog"></button>
   <div class="tools">
     <button type="button" id="bBack" title="Revoir la dernière tâche refusée"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></svg>Revenir</button>
@@ -210,6 +225,14 @@ details[open] summary::before{content:'−'}
 
 <dialog id="dMatch" aria-labelledby="mTitle"><div class="sheet" id="match"></div></dialog>
 
+<dialog id="dLevel" aria-labelledby="lTitle"><div class="sheet">
+  <p style="font-weight:700;font-size:20px">Tu passes au niveau</p>
+  <p class="big" id="lNum"></p>
+  <h2 id="lTitle"></h2>
+  <p id="lNext"></p>
+  <button type="button" data-close>Continuer</button>
+</div></dialog>
+
 <dialog id="dFilter" aria-labelledby="fTitle"><div class="sheet">
   <div class="title"><h2 id="fTitle">Quelles tâches te proposer ?</h2><button type="button" class="close" data-close aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
   <h3>Ta flemme du moment</h3><div class="flemme" id="flemme"></div>
@@ -231,6 +254,7 @@ details[open] summary::before{content:'−'}
   <details><summary>Journal</summary><ul class="log" id="log"></ul></details>
   <details><summary>Comment on gagne des points</summary><ul class="stack" id="rules"></ul></details>
   <p class="muted" id="saveState" style="font-size:14px"></p>
+  <div class="inline" style="align-items:center;justify-content:space-between"><span class="muted" id="ver" style="font-size:14px"></span><button type="button" id="bUpdate">Mettre à jour l'appli</button></div>
 </div></dialog>
 
 <dialog id="dAdd" aria-labelledby="aTitle"><div class="sheet">
@@ -325,6 +349,7 @@ function pick(not){
 const earned=()=>S.hist.filter(h=>h.p>0).reduce((a,h)=>a+h.p,0);
 const balance=()=>S.hist.reduce((a,h)=>a+h.p,0);
 const lvlOf=xp=>{const l=Math.floor(Math.sqrt(xp/40));return{l:l+1,from:40*l*l,to:40*(l+1)**2}};
+const titleOf=l=>TITLES[Math.min(l-1,TITLES.length-1)];
 const isTask=h=>h.p>0&&!h.bonus;
 const activeDays=()=>new Set(S.hist.filter(isTask).map(h=>h.d));
 function streak(){const days=activeDays(),d=new Date();let n=0;if(!days.has(dk(d)))d.setDate(d.getDate()-1);while(days.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
@@ -363,7 +388,7 @@ const art=t=>`<svg class="art" viewBox="0 0 200 200" aria-hidden="true">${SPOTS[
 const flag=t=>[t.pr&&'Prioritaire',t.d&&(t.d<dk()?'En retard, prévu le ':'Avant le ')+ddmm(t.d)].filter(Boolean).join(', ');
 function card(t,front){
  const b=bonusFor(t);
- return `<article class="scard ${front?'front':'back'} ${t.x.length>58?'long':''}" ${front?'id="sCard"':'aria-hidden="true"'} style="--c:var(--${t.c})">${front?'<span class="stamp yes" aria-hidden="true">J\'accepte</span><span class="stamp no" aria-hidden="true">Non merci</span>':''}${art(t)}${flag(t)?`<span class="flag">${flag(t)}</span>`:''}<h2>${esc(t.x)}</h2><div class="facts"><span>${CAT[t.c]}, ${LV[t.l-1].t}${b.length?`<br>dont ${b.map(x=>`+${x[1]} ${x[0]}`).join(' et ')}`:''}</span><span class="pts">+${worth(t)} <small>pts</small></span></div></article>`;
+ return `<article class="scard ${front?'front':'back'} ${t.x.length>58?'long':''}" ${front?'id="sCard"':'aria-hidden="true"'} style="--c:var(--${t.c})">${front?'<span class="stamp yes" aria-hidden="true">J\'accepte</span><span class="stamp no" aria-hidden="true">Non merci</span>':''}${art(t)}${flag(t)?`<span class="flag">${flag(t)}</span>`:''}<h2>${esc(t.x).replace(/ (?=[:;?!])/g,'\u00a0')}</h2><div class="facts"><span>${CAT[t.c]}, ${LV[t.l-1].t}${b.length?`<br>dont ${b.map(x=>`+${x[1]} ${x[0]}`).join(' et ')}`:''}</span><span class="pts">+${worth(t)} <small>pts</small></span></div></article>`;
 }
 
 function renderHome(){
@@ -387,10 +412,11 @@ function renderQuest(){
  const state=did?(full?'Faite, et 7 jours complets : +25 points':`Faite aujourd'hui. Encore ${pl(left,'jour')} pour +25 points`):late?'Pas encore faite. 2 minutes suffisent avant ce soir':st?'À faire aujourd\'hui pour garder ta série':'À faire aujourd\'hui : +5 points';
  $('quest').innerHTML=`<b>Une tâche par jour</b><span class="state">${state}</span><span class="streak"><b>${st}</b>${st>1?'jours':'jour'}</span><span class="week" aria-hidden="true">${[...Array(7)].map((_,i)=>`<i class="${i<on?'on':!did&&i==on?'next':''}"></i>`).join('')}</span>`;
  const xp=earned(),L=lvlOf(xp);
+ $('level').innerHTML=`<span class="num"><span class="sr">Niveau </span>${L.l}</span><span class="who">${titleOf(L.l)}<small>${xp-L.from} / ${L.to-L.from} XP</small></span><span class="meter" aria-hidden="true"><i style="width:${(xp-L.from)/(L.to-L.from)*100}%"></i></span>`;
  $('qTxt').textContent=did?'C\'est fait pour aujourd\'hui. Tout ce que tu ajoutes est du bonus.':'Ta quête de fond : faire au moins une tâche chaque jour, même minuscule. La première du jour rapporte 5 points de plus, et chaque série de 7 jours 25 points.';
  $('bTiny').hidden=did;
  $('nums').innerHTML=`<div><b>${st}</b>${st>1?'jours':'jour'} d'affilée</div><div><b>${record()}</b>record</div><div><b>${S.hist.filter(isTask).length}</b>tâches faites</div>`;
- $('xpTxt').textContent=`Niveau ${L.l}, ${TITLES[Math.min(L.l-1,TITLES.length-1)].toLowerCase()}. Encore ${pl(L.to-xp,'point')} avant le suivant.`;
+ $('xpTxt').textContent=`Niveau ${L.l}, ${titleOf(L.l).toLowerCase()}. Encore ${pl(L.to-xp,'point')} avant le suivant.`;
  $('xpBar').style.width=(xp-L.from)/(L.to-L.from)*100+'%';
  const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const k=dk(d);return{d,k,p:S.hist.filter(h=>h.d==k&&h.p>0).reduce((a,h)=>a+h.p,0)}}),mx=Math.max(40,...days.map(x=>x.p));
  $('days').innerHTML=days.map(x=>`<div class="${x.p?'on':''}" title="${ddmm(x.k)} : ${pl(x.p,'point')}"><span style="height:${x.p/mx*100}%"></span>${'DLMMJVS'[x.d.getDay()]}</div>`).join('');
@@ -486,6 +512,7 @@ function openMatch(t){
  $('dMatch').showModal();
 }
 function done(t){
+ const was=lvlOf(earned()).l;
  change(()=>{
   const p=worth(t);
   S.hist.unshift(Object.assign({id:uid(''),d:dk(),x:t.x,c:t.c,p,k:t.id},t.once?{tid:t.id}:{}));
@@ -495,6 +522,8 @@ function done(t){
   if(week)S.hist.unshift({id:uid('s'),d:dk(),x:`Série de ${st} jours`,c:'bonus',p:25,bonus:1});
   return{p,st,week};
  },({p,st,week})=>`+${p+(week?25:0)} points.`+(week?` ${st} jours d'affilée !`:' Bien joué.'));
+ const xp=earned(),L=lvlOf(xp);
+ if(L.l>was){$('lNum').textContent=L.l;$('lTitle').textContent=titleOf(L.l);$('lNext').textContent=`Prochain niveau dans ${pl(L.to-xp,'point')}. Dépenser tes points ne fait jamais baisser ton niveau.`;$('dLevel').showModal();navigator.vibrate?.([20,60,20,60,60])}
 }
 function undoEntry(id){
  const h=S.hist.find(x=>x.id==id);if(!h)return;
@@ -515,11 +544,12 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,byId=id=>pool().find(t=>t.id==id);
  if('close' in d)b.closest('dialog').close();
  else if(d.open)$(d.open).showModal();
- else if(b.id=='quest')$('dQuest').showModal();
+ else if(b.id=='quest'||b.id=='level')$('dQuest').showModal();
  else if(b.id=='bFilter')$('dFilter').showModal();
  else if(b.id=='bYes')fling(true);
  else if(b.id=='bNo')fling(false);
  else if(b.id=='bBack'){if(flinging)return;const ids=refused().slice();let t;while(ids.length&&!t)t=byId(ids.pop());S.nope={d:dk(),ids};if(t){if(!match(t)){S.lvl=0;S.cat='all'}nxt=cur;cur=t}save();all()}
+ else if(b.id=='bUpdate')update(true);
  else if(b.id=='bAgain'){S.nope={d:dk(),ids:[]};save();all()}
  else if(b.id=='bClear'){S.lvl=0;S.cat='all';save();all()}
  else if(b.id=='bList'){tState='acc';renderTasks();location.hash='taches'}
@@ -558,6 +588,24 @@ $('fImp').onsubmit=e=>{e.preventDefault();
  if(!add.length){$('dAdd').close();toast('Rien de nouveau à importer.');return}
  $('impTxt').value='';$('dAdd').close();tState='all';cur=nxt=null;change(()=>S.custom.push(...add),`${pl(add.length,'tâche')} ${add.length>1?'importées':'importée'}.`)};
 addEventListener('hashchange',route);
+// Mise à jour : ajoutée à l'écran d'accueil, l'appli reprend une page gardée en mémoire. À chaque retour,
+// on compare la date de la page affichée à celle du serveur. Les données (localStorage) ne sont pas touchées.
+const loaded=Date.parse(document.lastModified);
+async function update(force){
+ if(!/^http/.test(location.protocol)||window.claude)return;
+ try{
+  const r=await fetch(location.pathname,{cache:'reload'}),at=Date.parse(r.headers.get('last-modified'));
+  if(!r.ok)throw 0;
+  await r.text();
+  if(force)return location.reload();
+  // Un seul essai par version, et jamais pendant une saisie ou un swipe.
+  if(!(at>loaded)||sessionStorage.getItem('maj')==at||document.querySelector('dialog[open]')||flinging||document.querySelector('.scard.front')?.style.transform)return;
+  sessionStorage.setItem('maj',at);location.reload();
+ }catch(e){if(force){$('dQuest').close();toast('Pas de connexion, réessaie plus tard.')}}
+}
+$('ver').textContent='Version du '+new Date(loaded).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+addEventListener('pageshow',()=>update());
 // Nouvelle journée alors que l'appli était restée ouverte.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today!=dk())all()});
 
