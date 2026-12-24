@@ -2,218 +2,265 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mode quête</title>
-<meta name="claude:search" content="Une appli personnelle pour gamifier les bonnes habitudes : sport, cuisine et ménage. On indique son niveau de flemme du moment, l'appli tire une tâche adaptée, et chaque tâche faite rapporte des points à échanger contre des récompenses. Look de jeu d'arcade jaune vif, avec niveaux, série de jours et historique, façon habit tracker ou to-do RPG.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1a20" media="(prefers-color-scheme: dark)">
+<title>Betterer</title>
+<meta name="description" content="Une tâche proposée, un swipe : à droite tu acceptes, à gauche tu refuses. Chaque tâche faite rapporte des points à échanger contre des récompenses.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#141414);--card:light-dark(#ffffff,#1f1f1f);--ink:light-dark(#141414,#f5f1e6);--mute:light-dark(#5b5650,#a9a39a);--sun:#ffd23f;--hot:#ff4d2e;--blue:light-dark(#2457c5,#7aa7ff);--line:light-dark(#141414,#3a3a3a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{
+ color-scheme:light dark;
+ --ink:#141414;--sun:#ffd23f;--red:#d92f12;
+ --move:#ff7a4d;--food:#45cf7f;--home:#74abff;--dem:#c9a0ff;
+ --bg:light-dark(#ffd23f,#1a1a20);--card:light-dark(#fff,#292930);--text:light-dark(#141414,#f6f4ee);
+ --mute:light-dark(#55524b,#b3b0a8);--mute-bg:light-dark(#4f4408,#b3b0a8);--line:light-dark(#141414,#5a5a64);--soft:light-dark(#ece9e0,#3a3a43);
+ --focus:light-dark(#1d47a8,#9cc0ff);
+ --dock:64px;--safe:env(safe-area-inset-bottom,0px);--gap:16px;
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
-h2{font-size:clamp(26px,4vw,34px)}
-button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;border:2px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-button:disabled{opacity:.4;cursor:not-allowed}
-input,select,textarea{border:2px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 10px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3{font-weight:800;line-height:1.08;text-wrap:balance}
+ul{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:2px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{border:2px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 10px;width:100%}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+svg{display:block}
+.ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .muted{color:var(--mute)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.main{background:var(--sun);color:var(--ink);border-color:var(--ink)}
+.quiet{border-color:transparent;background:none;color:var(--mute);font-weight:500}
+
+/* Accueil */
+#home{height:100dvh;min-height:520px;max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) var(--gap) calc(var(--dock) + 32px + var(--safe));display:flex;flex-direction:column;gap:12px}
+.quest{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;padding:10px 14px;border-radius:16px;font-weight:500}
+.quest b{font-weight:800}
+.quest .state{font-size:14px;color:var(--mute);grid-column:1}
+.quest .streak{grid-row:1/3;grid-column:2;text-align:center;font-size:12px;line-height:1.1;color:var(--mute)}
+.quest .streak b{display:block;font-size:28px;color:var(--text)}
+.week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.week i{height:10px;border-radius:4px;background:var(--soft)}
+.week i.on{background:var(--food)}
+.week i.next{background:none;border:2px dashed var(--text)}
+.tools{display:flex;justify-content:space-between;gap:8px}
+.tools button{white-space:nowrap;min-height:44px;padding:4px 12px;font-size:15px;display:flex;align-items:center;gap:6px;background:none;border-color:transparent}
+.tools .ico{width:20px;height:20px}
+.tools button.active{background:var(--card);border-color:var(--line)}
+.deck{flex:1;display:grid;position:relative;min-height:250px}
+.scard{grid-area:1/1;color:var(--ink);background:var(--c);border:3px solid var(--ink);border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+.scard.front{touch-action:pan-y;cursor:grab;will-change:transform}
+.scard.front:active{cursor:grabbing}
+.scard.back{transform:scale(.95) translateY(16px);transform-origin:bottom}
+.art{flex:1 1 0;min-height:0;width:100%}
+.scard h2{font-size:clamp(25px,7.4vw,36px);overflow-wrap:anywhere}
+.scard.long h2{font-size:clamp(21px,5.8vw,28px)}
+.facts{display:flex;align-items:end;justify-content:space-between;gap:12px;font-weight:500}
+.facts .pts{font-size:34px;font-weight:800;line-height:1;white-space:nowrap}
+.facts .pts small{font-size:15px;font-weight:500}
+.flag{align-self:flex-start;background:var(--ink);color:#fff;border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700}
+.stamp{position:absolute;z-index:1;top:26px;padding:4px 14px;border:4px solid var(--ink);border-radius:12px;font-weight:800;font-size:28px;opacity:0;pointer-events:none}
+.stamp.yes{left:20px;background:#fff;transform:rotate(-10deg)}
+.stamp.no{right:20px;background:var(--ink);color:#fff;transform:rotate(10deg)}
+.empty{grid-area:1/1;align-self:center;display:grid;gap:14px;justify-items:start}
+.empty h2{font-size:34px}
+.swipe{position:fixed;right:max(var(--gap),env(safe-area-inset-right));bottom:calc(16px + var(--safe));display:flex;gap:12px;z-index:5}
+.swipe button{width:64px;height:64px;border-radius:50%;padding:0;display:grid;place-items:center;border:3px solid var(--ink);color:var(--ink);background:#fff}
+.swipe button:active{transform:scale(.92)}
+.swipe .ico{width:32px;height:32px;stroke-width:3.4}
+.swipe .no{color:var(--red)}
+.swipe .yes{background:var(--food)}
+
+/* Menu flottant */
+.dock{position:fixed;left:max(var(--gap),env(safe-area-inset-left));bottom:calc(16px + var(--safe));height:var(--dock);display:flex;gap:2px;padding:6px;background:var(--ink);border:2px solid light-dark(#141414,#5a5a64);border-radius:22px;z-index:6}
+.dock a{position:relative;width:52px;display:grid;place-items:center;border-radius:15px;color:#fff}
+.dock a[aria-current]{background:var(--sun);color:var(--ink)}
+.dock a:focus-visible{outline-color:#9cc0ff}
+.dock .n{position:absolute;top:-19px;left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:0 8px;font-size:14px;line-height:21px;font-weight:800;white-space:nowrap}
+.dock .n.todo{background:var(--food)}
+
+/* Listes */
+.page{max-width:860px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) var(--gap) calc(var(--dock) + 60px + var(--safe));display:grid;gap:14px;align-content:start}
+.title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.title h1{font-size:34px}
+.bal{display:flex;align-items:baseline;gap:10px}
+.bal b{font-size:64px;font-weight:800;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:999px;padding:6px 14px;font-weight:500}
+.chips button[aria-pressed=true]{background:light-dark(#141414,#ffd23f);color:light-dark(#fff,#141414);font-weight:700}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.list{display:grid;gap:8px}
+.row{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center}
+.row .pic{width:44px;height:44px;border-radius:12px;background:var(--c);padding:5px;grid-row:1}
+.row .pic svg{width:100%;height:100%}
+.row .t{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.row .t small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px}
+.row .p{font-weight:800;font-size:18px;white-space:nowrap}
+.row .acts{grid-column:2/-1;display:flex;gap:6px;justify-content:space-between;margin-top:4px}
+.rew .row{grid-template-columns:1fr auto}
+.rew .row .acts,.meter{grid-column:1/-1}
+.meter{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sun)}
+.void{font-size:18px;font-weight:500;padding:16px 0;color:var(--mute-bg);max-width:44ch}
+.save{font-size:14px;color:var(--mute-bg)}
+
+/* Panneaux */
+dialog{border:3px solid var(--line);background:var(--card);color:var(--text);border-radius:26px 26px 0 0;border-bottom:0;width:100%;max-width:520px;max-height:88dvh;margin:auto auto 0;padding:20px var(--gap) calc(22px + var(--safe));overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet{display:grid;gap:14px}
+.sheet .title h2{font-size:26px}
+.sheet h3{font-size:19px;margin-top:8px}
+.sheet label{display:grid;gap:4px;font-weight:500}
+.close{border:0;background:none;width:44px;padding:0;display:grid;place-items:center}
+.flemme{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.flemme button{text-align:left;line-height:1.25;padding:10px 12px}
+.flemme button small{display:block;font-weight:400;font-size:14px}
+.flemme button[aria-pressed=true]{background:var(--sun);color:var(--ink);border-color:var(--ink)}
+#dMatch{background:var(--c);color:var(--ink);border-color:var(--ink)}
+#dMatch h2{font-size:40px}
+#dMatch .what{font-size:21px;font-weight:700;overflow-wrap:anywhere}
+#dMatch .art{height:150px;flex:none}
+#dMatch .btns{display:grid;gap:8px}
+#dMatch button{background:#fff;color:var(--ink);border-color:var(--ink);min-height:52px}
+#dMatch .main{background:var(--ink);color:#fff;font-size:18px}
+#dMatch :focus-visible{outline-color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nums div{font-size:14px;color:var(--mute);line-height:1.2}
+.nums b{display:block;font-size:30px;font-weight:800;color:var(--text)}
+.days{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;text-align:center;font-size:12px;color:var(--mute)}
+.days div{display:grid;grid-template-rows:70px auto;gap:4px}
+.days span{align-self:end;border-radius:4px;background:var(--soft);min-height:4px}
+.days .on span{background:var(--food)}
+.log li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--soft)}
+.log li>span{padding:8px 0}
+.log b{margin-left:auto;white-space:nowrap}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details summary::before{content:'+';width:1.2em;font-weight:800}
+details[open] summary::before{content:'−'}
+.stack{display:grid;gap:10px}
+.inline{display:flex;gap:8px}
+.inline button{flex:none}
+.toast{position:fixed;bottom:calc(var(--dock) + 46px + var(--safe));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border:2px solid light-dark(#141414,#5a5a64);border-radius:14px;padding:6px 8px 6px 16px;min-height:52px;display:flex;align-items:center;gap:12px;font-weight:500;z-index:20}
+.toast button{background:none;border:0;color:var(--sun)}
+#home:not([hidden])~.toast{bottom:auto;top:calc(106px + env(safe-area-inset-top,0px))}
+@media(max-width:350px){:root{--gap:10px}.dock a{width:44px}.swipe{gap:8px}.swipe button{width:56px;height:56px}}
+@media(min-width:760px){
+ dialog{margin:auto;border-radius:26px;border-bottom:3px solid var(--line)}
+ #dMatch{border-color:var(--ink)}
+ #home{max-width:440px;padding-bottom:24px;max-height:860px}
+ .swipe{position:static;justify-content:center;gap:28px;padding-top:14px}
+ .list{grid-template-columns:1fr 1fr}
+ .row{align-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog[open]{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <g id="a-move" stroke="#141414" stroke-width="4" stroke-linejoin="round" transform="rotate(-24 50 50)"><rect x="24" y="44" width="52" height="12" fill="#fff"/><rect x="14" y="24" width="15" height="52" rx="6" fill="#ffd23f"/><rect x="71" y="24" width="15" height="52" rx="6" fill="#ffd23f"/><rect x="4" y="35" width="11" height="30" rx="5" fill="#fff"/><rect x="85" y="35" width="11" height="30" rx="5" fill="#fff"/></g>
+  <g id="a-food" stroke="#141414" stroke-width="4" stroke-linejoin="round"><path d="M66 66 92 92" stroke-width="15" stroke-linecap="round"/><circle cx="42" cy="42" r="37" fill="#3a3a43"/><path d="M42 16c13-3 24 8 22 20-1 7 3 11-2 20-5 10-18 9-26 7-11-3-20-11-17-23 3-13 11-21 23-24Z" fill="#fff"/><circle cx="43" cy="40" r="11" fill="#ffd23f"/></g>
+  <g id="a-home" stroke="#141414" stroke-width="4" stroke-linejoin="round"><path d="M22 78v11M78 78v11" stroke-width="7" stroke-linecap="round"/><path d="M20 52V28a12 12 0 0 1 12-12h36a12 12 0 0 1 12 12v24Z" fill="#fff"/><path d="M50 16v36"/><rect x="20" y="50" width="60" height="16" fill="#ffd23f"/><path d="M6 50a9 9 0 0 1 18 0v14h52V50a9 9 0 0 1 18 0v24a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6Z" fill="#fff"/></g>
+  <g id="a-dem" stroke="#141414" stroke-width="4" stroke-linejoin="round"><path d="M50 12 92 31 50 50 8 31Z" fill="#fff"/><path d="M8 31 50 50v42L8 72Z" fill="#ffd23f"/><path d="M92 31 50 50v42l42-20Z" fill="#fff"/><path d="m29 21.500 42 19v14" fill="none" stroke-width="7"/></g>
+ </defs>
+</svg>
 
-<style>
-.top{background:var(--sun);color:#141414;border-bottom:3px solid #141414}
-.top .wrap{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;padding-block:22px}
-.top h1{font-size:clamp(34px,6vw,52px)}
-.top p{margin:4px 0 0;max-width:46ch}
-.stats{display:flex;flex-wrap:wrap;gap:10px}
-.stat{background:#fff;border:2px solid #141414;border-radius:14px;padding:8px 14px;min-width:108px}
-.stat b{display:block;font-size:28px;line-height:1.1}
-.stat span{font-size:13px}
-.lvl{width:100%;height:10px;background:#141414;border-radius:6px;margin-top:6px;overflow:hidden}
-.lvl i{display:block;height:100%;background:var(--hot)}
-</style>
-<header class="top">
-  <div class="wrap">
-    <div>
-      <h1>Mode quête</h1>
-      <p>Glisse à droite les missions que tu acceptes, à gauche celles que tu zappes. Filtre par flemme si tu veux. Chaque mission rapporte des points, les points paient tes récompenses.</p>
-    </div>
-    <div class="stats">
-      <div class="stat"><b id="sPts">0</b><span>points à dépenser</span></div>
-      <div class="stat"><b id="sStreak">0</b><span>jours d'affilée</span></div>
-      <div class="stat" style="min-width:180px"><b id="sLvl">Niv. 1</b><span id="sTitle">Larve de canapé</span><div class="lvl"><i id="sBar" style="width:0"></i></div></div>
-    </div>
+<main id="home">
+  <h1 class="sr">Betterer</h1>
+  <button type="button" class="quest" id="quest" aria-haspopup="dialog"></button>
+  <div class="tools">
+    <button type="button" id="bBack" title="Revoir la dernière tâche refusée"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></svg>Revenir</button>
+    <button type="button" id="bFilter" aria-haspopup="dialog"></button>
   </div>
-</header>
-
-<style>
-.play{padding-block:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px}
-@media(max-width:820px){.play{grid-template-columns:minmax(0,1fr)}}
-.lab{font-weight:700;margin:0 0 8px}
-.flemme{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
-.flemme button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;text-align:left;min-height:88px}
-.flemme button b{font-size:17px}
-.flemme button small{font-size:13px;font-weight:400;color:var(--mute)}
-.flemme button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.flemme button[aria-pressed=true] small{color:inherit;opacity:.8}
-.bat{display:flex;gap:3px;margin-bottom:4px}.bat i{width:10px;height:14px;border:2px solid currentColor;border-radius:3px}.bat i.on{background:currentColor}
-@media(max-width:460px){.flemme{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.cats{display:flex;flex-wrap:wrap;gap:8px}
-.cats button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
-.why{margin-top:22px;border-left:5px solid var(--hot);padding:6px 0 6px 14px}
-.why q{display:block;font-size:20px;font-weight:700;quotes:none}
-.mission{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:8px 8px 0 var(--hot);display:flex;flex-direction:column;gap:16px;min-height:330px}
-.mtag{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
-.mtag span{border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-weight:600}
-.mission h3{font-size:clamp(26px,3.6vw,38px)}
-.mission .pts{font-size:46px;font-weight:800;color:var(--hot);line-height:1}
-.mission .pts small{font-size:16px;color:var(--mute);font-weight:500}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
-.go{background:var(--hot);color:#fff;border-color:var(--hot);font-size:18px;padding:10px 22px}
-.draw{background:var(--sun);color:#141414;border-color:#141414;font-size:20px;padding:14px 26px}
-.toast{min-height:24px;font-weight:600;color:var(--blue)}
-.modes{display:inline-flex;align-self:flex-start;border:2px solid var(--line);border-radius:999px;overflow:hidden}
-.modes button{border:0;border-radius:0;min-height:36px;padding:4px 16px;font-size:14px;background:var(--card)}
-.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.mission.sw{background:none;border:0;box-shadow:none;padding:0;gap:12px}
-.swhint{margin:0;font-size:14px}
-.deck{position:relative;min-height:300px;display:grid}
-.scard{grid-area:1/1;background:var(--card);border:3px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:8px 8px 0 var(--hot);display:flex;flex-direction:column;gap:14px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;position:relative;will-change:transform}
-.scard:active{cursor:grabbing}
-.scard.back{transform:scale(.94) translateY(14px);box-shadow:none;opacity:.6;pointer-events:none}
-.scard h3{font-size:clamp(26px,3.6vw,38px)}
-.scard .pts{font-size:46px;font-weight:800;color:var(--hot);line-height:1;margin-top:auto}
-.scard .pts small{font-size:16px;color:var(--mute);font-weight:500}
-.stamp{position:absolute;top:18px;padding:4px 12px;border:4px solid;border-radius:10px;font-weight:800;font-size:24px;text-transform:uppercase;opacity:0;pointer-events:none}
-.stamp.yes{left:18px;color:#1f9d55;transform:rotate(-12deg)}
-.stamp.no{right:18px;color:var(--hot);transform:rotate(12deg)}
-.swacts{display:flex;justify-content:center;align-items:center;gap:18px}
-.swacts .round{width:68px;height:68px;border-radius:50%;font-size:30px;padding:0;display:grid;place-items:center;border-width:3px}
-.swacts .round.no{color:var(--hot);border-color:var(--hot)}
-.swacts .round.yes{background:#1f9d55;color:#fff;border-color:#1f9d55}
-</style>
-<main class="wrap play" id="jouer">
-  <section>
-    <p class="lab">1. Filtrer par flemme <span class="muted" style="font-weight:400">(optionnel)</span></p>
-    <p class="muted" id="flemmeHint" style="margin:-4px 0 10px;font-size:14px"></p>
-    <div class="flemme" id="flemme"></div>
-    <p class="lab">2. Plutôt quel genre de truc ?</p>
-    <div class="cats" id="cats"></div>
-    <div class="why" id="why"></div>
-  </section>
-  <section class="mission" id="mission" aria-live="polite"></section>
+  <div class="deck" id="deck"></div>
+  <div class="swipe" id="swipe">
+    <button type="button" class="no" id="bNo" aria-label="Refuser la tâche"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <button type="button" class="yes" id="bYes" aria-label="Accepter la tâche"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 13 5 5L20 6"/></svg></button>
+  </div>
+  <p class="sr" id="say" aria-live="polite"></p>
 </main>
 
-<style>
-.band{border-top:3px solid var(--line);padding-block:30px}
-.band .head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.rew{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.rcard{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.rcard b{font-size:18px;line-height:1.2}
-.rcard .cost{font-weight:800;font-size:22px}
-.rcard .meter{height:8px;border-radius:5px;background:light-dark(#eee6d2,#333);overflow:hidden}.rcard .meter i{display:block;height:100%;background:var(--sun)}
-.rcard.ok{border-color:var(--hot);box-shadow:4px 4px 0 var(--hot)}
-.rcard .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.x{border:0;background:none;min-height:36px;padding:4px 8px;color:var(--mute);font-weight:500}
-form.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-form.add input[type=text]{flex:1 1 220px}
-form.add input[type=number]{width:110px}
-</style>
-<section class="band" id="recompenses">
-  <div class="wrap">
-    <div class="head"><h2>Récompenses</h2><span class="muted">Exemples de départ, change-les pour des trucs qui te font vraiment envie.</span></div>
-    <div class="rew" id="rew"></div>
-    <form class="add" id="fRew">
-      <input type="text" id="rewName" placeholder="Nouvelle récompense (ex. place de ciné)" aria-label="Nom de la récompense" required>
-      <input type="number" id="rewCost" min="5" step="5" value="50" aria-label="Coût en points" required>
-      <button type="submit">Ajouter</button>
-    </form>
-  </div>
-</section>
+<main class="page" id="taches" hidden>
+  <div class="title"><h1>Tâches</h1><button type="button" data-open="dAdd">Ajouter</button></div>
+  <div class="chips" id="tState" role="group" aria-label="Filtrer par état"></div>
+  <div class="pair"><select id="tCat" aria-label="Filtrer par catégorie"></select><select id="tLvl" aria-label="Filtrer par effort"></select></div>
+  <ul class="list" id="tasks"></ul>
+</main>
 
-<style>
-.reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.reasons li{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;font-weight:600}
-.reasons li span{flex:1}
-.hint{background:light-dark(#fff1c2,#2a2516);border-radius:12px;padding:12px 14px;font-size:15px}
-.days{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:2px solid var(--line);padding-top:16px}
-.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mute)}
-.days div i{display:block;width:100%;background:var(--hot);border-radius:4px 4px 0 0;min-height:2px}
-.days div.today i{background:var(--blue)}
-.dl{display:flex;gap:4px;font-size:12px;color:var(--mute)}.dl span{flex:1;text-align:center}
-.log{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
-.log li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid light-dark(#e6dcc6,#333);padding:4px 0}
-.log li em{font-style:normal;font-weight:800;white-space:nowrap}
-.log li em.neg{color:var(--hot)}
-</style>
-<section class="band" id="raisons">
-  <div class="wrap grid2">
-    <div>
-      <div class="head"><h2>Mes vraies raisons</h2></div>
-      <div class="hint" id="reasonHint">Pas « parce que c'est bon pour la santé ». Des trucs à toi, concrets. Par exemple : qu'est-ce que tu veux pouvoir faire dans 6 mois que tu ne fais pas aujourd'hui ? Comment tu veux te sentir le dimanche soir ? Qu'est-ce que tu veux que la nouvelle maison soit, toi dedans ?</div>
-      <ul class="reasons" id="reasons" style="margin-top:12px"></ul>
-      <form class="add" id="fReason">
-        <input type="text" id="reasonTxt" placeholder="Ma raison…" aria-label="Nouvelle raison" required>
-        <button type="submit">Ajouter</button>
-      </form>
-    </div>
-    <div>
-      <div class="head"><h2>14 derniers jours</h2><span class="muted" id="weekSum"></span></div>
-      <div class="days" id="days"></div>
-      <div class="dl" id="dl"></div>
-      <ul class="log" id="log"></ul>
-    </div>
-  </div>
-</section>
+<main class="page" id="recompenses" hidden>
+  <div class="title"><h1>Récompenses</h1><button type="button" data-open="dRew">Ajouter</button></div>
+  <p class="bal"><b id="bal">0</b> <span id="balTxt"></span></p>
+  <div class="chips" id="rState" role="group" aria-label="Filtrer par état"></div>
+  <select id="rCost" aria-label="Filtrer par prix"><option value="0-1e9">Tous les prix</option><option value="0-50">50 points et moins</option><option value="51-150">De 51 à 150 points</option><option value="151-1e9">Plus de 150 points</option></select>
+  <ul class="list rew" id="rew"></ul>
+</main>
 
-<style>
-.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
-.task{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
-.task span{flex:1;font-size:15px}
-.task small{font-weight:800;white-space:nowrap}
-.task button{min-height:36px;padding:4px 10px;font-size:14px}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.rules{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font-size:15px}
-.rules b{color:var(--hot)}
-footer{padding:20px 0 40px;font-size:13px}
-.mtag .prio{background:var(--hot);border-color:var(--hot);color:#fff}
-.imp{margin-top:18px}.imp summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
-.imp textarea{width:100%;resize:vertical}.imp .add{align-items:center}
-</style>
-<section class="band" id="taches">
-  <div class="wrap">
-    <div class="head"><h2>Toutes les missions</h2><span class="muted">Tu peux aussi choisir toi-même, ou ajouter les tiennes.</span></div>
-    <div class="filters">
-      <select id="tCat" aria-label="Filtrer par catégorie"></select>
-      <select id="tLvl" aria-label="Filtrer par niveau"></select>
-    </div>
-    <div class="tasks" id="tasks"></div>
-    <form class="add" id="fTask">
-      <input type="text" id="taskTxt" placeholder="Nouvelle mission (ex. 20 min de vélo)" aria-label="Nouvelle mission" required>
-      <select id="taskCat" aria-label="Catégorie"></select>
-      <select id="taskLvl" aria-label="Niveau d'effort"></select>
-      <button type="submit">Ajouter</button>
+<nav class="dock" aria-label="Menu">
+  <a href="#home" aria-label="Accueil"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5.500 9.500V21h13V9.500"/></svg></a>
+  <a href="#taches" id="navT"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 1.500 1.500L7.500 4M3 13l1.500 1.500 3-3.500M3 20l1.500 1.500 3-3.500M12 6h9M12 13h9M12 20h9"/></svg><span class="n todo" id="nTodo"></span></a>
+  <a href="#recompenses" id="navR"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 6.500 7 6.500 5S10 2 12 8c2-6 5.500-5 5.500-3S15 8 12 8"/></svg><span class="n" id="nPts"></span></a>
+</nav>
+
+<dialog id="dMatch" aria-labelledby="mTitle"><div class="sheet" id="match"></div></dialog>
+
+<dialog id="dFilter" aria-labelledby="fTitle"><div class="sheet">
+  <div class="title"><h2 id="fTitle">Quelles tâches te proposer ?</h2><button type="button" class="close" data-close aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <h3>Ta flemme du moment</h3><div class="flemme" id="flemme"></div>
+  <h3>Le genre de tâche</h3><div class="chips" id="cats"></div>
+  <button type="button" class="main" data-close id="fGo"></button>
+</div></dialog>
+
+<dialog id="dQuest" aria-labelledby="qTitle"><div class="sheet">
+  <div class="title"><h2 id="qTitle">Une tâche par jour</h2><button type="button" class="close" data-close aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <p id="qTxt"></p>
+  <button type="button" class="main" id="bTiny">Propose-moi un truc de 2 min</button>
+  <div class="nums" id="nums"></div>
+  <div><p id="xpTxt" style="margin-bottom:6px"></p><div class="meter"><i id="xpBar"></i></div></div>
+  <h3>14 derniers jours</h3><div class="days" id="days"></div>
+  <h3>Mes vraies raisons</h3>
+  <p class="muted" id="reasonHint">Pas « parce que c'est bon pour la santé ». Un truc à toi, concret : qu'est-ce que tu veux pouvoir faire dans 6 mois ? Elles s'affichent quand tu acceptes une tâche.</p>
+  <ul class="log" id="reasons"></ul>
+  <form class="inline" id="fReason"><input id="reasonTxt" aria-label="Nouvelle raison" placeholder="Ma raison" required><button>Ajouter</button></form>
+  <details><summary>Journal</summary><ul class="log" id="log"></ul></details>
+  <details><summary>Comment on gagne des points</summary><ul class="stack" id="rules"></ul></details>
+  <p class="muted" id="saveState" style="font-size:14px"></p>
+</div></dialog>
+
+<dialog id="dAdd" aria-labelledby="aTitle"><div class="sheet">
+  <div class="title"><h2 id="aTitle">Ajouter une tâche</h2><button type="button" class="close" data-close aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <form class="stack" id="fTask">
+    <label>Tâche<input id="taskTxt" placeholder="20 min de vélo" required></label>
+    <div class="pair"><label>Catégorie<select id="taskCat"></select></label><label>Effort<select id="taskLvl"></select></label></div>
+    <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="taskOnce" style="width:22px;min-height:22px;height:22px">À faire une seule fois</label>
+    <button class="main">Ajouter la tâche</button>
+  </form>
+  <details><summary>Importer une liste</summary>
+    <form class="stack" id="fImp">
+      <p class="muted">Une tâche par ligne : <code>titre ; effort de 1 à 4 ; échéance JJ/MM/AAAA</code>. L'effort et l'échéance sont facultatifs. Commence par <code>!</code> pour une tâche prioritaire. Chaque tâche importée se fait une seule fois. Tout reste dans ce navigateur.</p>
+      <textarea id="impTxt" rows="5" aria-label="Tâches à importer, une par ligne" placeholder="! Monter une étagère ; 3&#10;Appeler la mairie ; 1 ; 15/01/2027"></textarea>
+      <label>Catégorie<select id="impCat"></select></label>
+      <button>Importer la liste</button>
     </form>
-    <details class="imp">
-      <summary>Importer une liste de tâches à faire une fois</summary>
-      <p class="muted">Une tâche par ligne : <code>titre ; niveau 1 à 4 ; échéance JJ/MM/AAAA</code>. Le niveau et l'échéance sont facultatifs (niveau 2 par défaut). Commence la ligne par <code>!</code> pour une tâche prioritaire : elle sortira plus souvent. Une tâche importée quitte la pioche une fois faite. Tout reste dans ce navigateur.</p>
-      <form id="fImp">
-        <textarea id="impTxt" rows="6" aria-label="Tâches à importer, une par ligne" placeholder="! Monter une étagère ; 3&#10;Appeler la mairie ; 1 ; 15/01/2027"></textarea>
-        <div class="add" style="margin-top:8px"><select id="impCat" aria-label="Catégorie des tâches importées"></select><button type="submit">Importer</button><span class="toast" id="impMsg"></span></div>
-      </form>
-    </details>
-    <div class="rules" id="rules"></div>
-  </div>
-</section>
-<footer class="wrap muted" id="saveState">Chargement…</footer>
+  </details>
+</div></dialog>
+
+<dialog id="dRew" aria-labelledby="rTitle"><div class="sheet">
+  <div class="title"><h2 id="rTitle">Ajouter une récompense</h2><button type="button" class="close" data-close aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <form class="stack" id="fRew">
+    <label>Récompense<input id="rewName" placeholder="Une place de ciné" required></label>
+    <label>Prix en points<input type="number" id="rewCost" min="5" step="5" value="50" required></label>
+    <button class="main">Ajouter la récompense</button>
+  </form>
+</div></dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 {
@@ -240,83 +287,173 @@ const BASE=[
  T('home',4,'Grand ménage de toute la maison'),T('home',4,'Vider et ranger 3 cartons'),T('home',4,'Organiser la cuisine : placards, frigo, épices')];
 const RBASE=[['Un épisode de série sans culpabilité',15],['Un dessert de la boulangerie',30],['Soirée glandouille assumée, zéro mission',40],['Une vraie pizza de pizzeria (pas surgelée)',60],['Un objet déco ou une plante pour la maison',120],['Un nouvel équipement de sport',250],['Un resto avec quelqu\'un que tu aimes bien',300]].map(([n,c],i)=>({id:'r'+i,n,c}));
 const KEY='quete-v1';
-const fresh=()=>({hist:[],custom:[],removed:[],rewards:RBASE,reasons:[],lvl:0,cat:'all',mode:'swipe'});
-// v2 : swipe par défaut et flemme sans filtre, appliqué une fois aux données existantes.
-const migrate=()=>{if(!(S.v>=2)){S.v=2;S.mode='swipe';S.lvl=0}};
-let S=fresh(),cur=null,acc=false,db=null,ready=false,lastId=null,saveT=null,rerolls=0;
+const fresh=()=>({hist:[],custom:[],removed:[],rewards:RBASE,reasons:[],lvl:0,cat:'all',acc:[],nope:{d:'',ids:[]}});
+// v2 : flemme sans filtre par défaut. v3 : tâches acceptées (acc) et refusées du jour (nope), plus de mode classique.
+const migrate=()=>{if(!(S.v>=2))S.lvl=0;if(!(S.v>=3)){S.v=3;delete S.mode}};
+let S=fresh(),cur=null,nxt=null,db=null,ready=false,saveT=null,toastT=null,flinging=false,today='';
+let tState='acc',rState='all';
 try{const c=localStorage.getItem(KEY);if(c)S=Object.assign(fresh(),JSON.parse(c))}catch(e){}
 migrate();
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const dk=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const pool=()=>BASE.concat(S.custom).filter(t=>!S.removed.includes(t.id));
 const ddmm=d=>d.slice(8)+'/'+d.slice(5,7);
-const xtags=t=>(t.pr?'<span class="prio">Prioritaire</span>':'')+(t.once?'<span>Une seule fois</span>':'')+(t.d?`<span>${t.d<dk()?'En retard · prévu le ':'Avant le '}${ddmm(t.d)}</span>`:'');
+const pl=(n,w)=>n+' '+w+(n>1?'s':'');
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// Tâches
+const pool=()=>BASE.concat(S.custom).filter(t=>!S.removed.includes(t.id));
+const accepted=()=>{const p=pool();return S.acc.map(id=>p.find(t=>t.id==id)).filter(Boolean)};
+const refused=()=>S.nope.d==dk()?S.nope.ids:[];
+const doneToday=()=>S.hist.filter(h=>h.d==dk()&&h.k).map(h=>h.k);
+const match=t=>(!S.lvl||t.l==S.lvl)&&(S.cat=='all'||t.c==S.cat);
+function candidates(){const off=new Set([...S.acc,...refused(),...doneToday()]);return pool().filter(t=>match(t)&&!off.has(t.id))}
+function pick(not){
+ let c=candidates().filter(t=>t.id!=not);
+ if(!c.length)return null;
+ // Les tâches prioritaires sortent 3 fois sur 4 tant qu'il en reste.
+ const pr=c.filter(t=>t.pr);if(pr.length&&pr.length<c.length&&Math.random()<.75)c=pr;
+ // Une difficulté au hasard, puis une tâche de cette difficulté.
+ const l=rnd([...new Set(c.map(t=>t.l))]);
+ return rnd(c.filter(t=>t.l==l));
+}
+
+// Points, niveaux et série
 const earned=()=>S.hist.filter(h=>h.p>0).reduce((a,h)=>a+h.p,0);
 const balance=()=>S.hist.reduce((a,h)=>a+h.p,0);
 const lvlOf=xp=>{const l=Math.floor(Math.sqrt(xp/40));return{l:l+1,from:40*l*l,to:40*(l+1)**2}};
-function streak(){const days=new Set(S.hist.filter(h=>h.p>0).map(h=>h.d));let d=new Date(),n=0;if(!days.has(dk(d)))d.setDate(d.getDate()-1);while(days.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
+const isTask=h=>h.p>0&&!h.bonus;
+const activeDays=()=>new Set(S.hist.filter(isTask).map(h=>h.d));
+function streak(){const days=activeDays(),d=new Date();let n=0;if(!days.has(dk(d)))d.setDate(d.getDate()-1);while(days.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
+function record(){const days=activeDays();let best=0;for(const k of days){const d=new Date(k+'T12:00');d.setDate(d.getDate()-1);if(days.has(dk(d)))continue;let n=0;d.setDate(d.getDate()+1);while(days.has(dk(d))){n++;d.setDate(d.getDate()+1)}best=Math.max(best,n)}return best}
+function bonusFor(t){
+ const b=[];
+ if(!activeDays().has(dk()))b.push(['quête du jour',5]);
+ if(S.lvl==1&&t.l>=2)b.push(['malgré la flemme',10]);
+ return b;
+}
+const worth=t=>LV[t.l-1].p+bonusFor(t).reduce((a,x)=>a+x[1],0);
 
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
- if(!db||!ready){$('saveState').textContent='Enregistré sur cet appareil.';return}
+ if(!db||!ready){$('saveState').textContent='Tes données sont enregistrées sur cet appareil.';return}
  clearTimeout(saveT);saveT=setTimeout(async()=>{
   try{await db.doc('app/state').set(JSON.parse(JSON.stringify(S)));$('saveState').textContent='Enregistré, retrouvable sur tous tes appareils.'}
   catch(e){$('saveState').textContent='Pas pu enregistrer en ligne, gardé sur cet appareil.'}},400);
 }
+// Applique un changement, l'enregistre et propose de l'annuler.
+function change(fn,msg){
+ const before=JSON.stringify(S),out=fn();
+ save();all();
+ if(msg)toast(typeof msg=='function'?msg(out):msg,()=>{S=JSON.parse(before);save();all()});
+}
+function toast(msg,undo){
+ const t=$('toast');clearTimeout(toastT);
+ t.innerHTML=`<span>${esc(msg)}</span>`;t.style.paddingRight=undo?'':'16px';
+ if(undo){const b=document.createElement('button');b.type='button';b.textContent='Annuler';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
+ t.hidden=false;toastT=setTimeout(()=>t.hidden=true,6000);
+}
 
-function renderStats(){
+// Dessin de la carte : autant d'objets que le niveau d'effort.
+const SPOTS={1:[[18,18,1.64]],2:[[0,4,1.08],[92,88,1.08]],3:[[2,0,.94],[104,0,.94],[53,102,.94]],4:[[4,2,.9],[106,2,.9],[4,104,.9],[106,104,.9]]};
+const art=t=>`<svg class="art" viewBox="0 0 200 200" aria-hidden="true">${SPOTS[t.l].map(([x,y,s])=>`<use href="#a-${t.c}" transform="translate(${x} ${y}) scale(${s})"/>`).join('')}</svg>`;
+const flag=t=>[t.pr&&'Prioritaire',t.d&&(t.d<dk()?'En retard, prévu le ':'Avant le ')+ddmm(t.d)].filter(Boolean).join(', ');
+function card(t,front){
+ const b=bonusFor(t);
+ return `<article class="scard ${front?'front':'back'} ${t.x.length>58?'long':''}" ${front?'id="sCard"':'aria-hidden="true"'} style="--c:var(--${t.c})">${front?'<span class="stamp yes" aria-hidden="true">J\'accepte</span><span class="stamp no" aria-hidden="true">Non merci</span>':''}${art(t)}${flag(t)?`<span class="flag">${flag(t)}</span>`:''}<h2>${esc(t.x)}</h2><div class="facts"><span>${CAT[t.c]}, ${LV[t.l-1].t}${b.length?`<br>dont ${b.map(x=>`+${x[1]} ${x[0]}`).join(' et ')}`:''}</span><span class="pts">+${worth(t)} <small>pts</small></span></div></article>`;
+}
+
+function renderHome(){
+ const ok=t=>t&&candidates().some(x=>x.id==t.id);
+ if(!ok(cur)){cur=ok(nxt)?nxt:pick();nxt=null}
+ if(!ok(nxt)||nxt.id==cur?.id)nxt=cur&&pick(cur.id);
+ $('swipe').hidden=!cur;
+ if(cur){$('deck').innerHTML=(nxt?card(nxt):'')+card(cur,true);bindSwipe($('sCard'))}
+ else{
+  const again=pool().some(t=>match(t)&&refused().includes(t.id)),f=S.lvl||S.cat!='all',n=accepted().length;
+  $('deck').innerHTML=`<div class="empty"><h2>Tu as tout vu.</h2><p>${n?`${pl(n,'tâche')} ${n>1?'acceptées t\'attendent':'acceptée t\'attend'} dans ta liste.`:'Plus rien à proposer avec ces filtres aujourd\'hui.'}</p>${again?'<button type="button" id="bAgain">Revoir les tâches refusées</button>':''}${f?'<button type="button" id="bClear">Enlever les filtres</button>':''}${n?'<button type="button" id="bList">Voir ma liste</button>':''}</div>`;
+ }
+ $('bBack').style.visibility=pool().some(t=>refused().includes(t.id))?'':'hidden';
+ const f=[S.lvl&&LV[S.lvl-1].n,S.cat!='all'&&CAT[S.cat]].filter(Boolean);
+ $('bFilter').className=f.length?'active':'';
+ $('bFilter').innerHTML=`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>${f.length?f.join(', '):'Filtrer'}`;
+}
+function renderQuest(){
+ const st=streak(),did=activeDays().has(dk()),full=did&&st%7==0,on=full?7:st%7,left=7-on;
+ const late=new Date().getHours()>=18;
+ const state=did?(full?'Faite, et 7 jours complets : +25 points':`Faite aujourd'hui. Encore ${pl(left,'jour')} pour +25 points`):late?'Pas encore faite. 2 minutes suffisent avant ce soir':st?'À faire aujourd\'hui pour garder ta série':'À faire aujourd\'hui : +5 points';
+ $('quest').innerHTML=`<b>Une tâche par jour</b><span class="state">${state}</span><span class="streak"><b>${st}</b>${st>1?'jours':'jour'}</span><span class="week" aria-hidden="true">${[...Array(7)].map((_,i)=>`<i class="${i<on?'on':!did&&i==on?'next':''}"></i>`).join('')}</span>`;
  const xp=earned(),L=lvlOf(xp);
- $('sPts').textContent=balance();$('sStreak').textContent=streak();
- $('sLvl').textContent='Niv. '+L.l;$('sTitle').textContent=TITLES[Math.min(L.l-1,TITLES.length-1)]+' · '+xp+' XP';
- $('sBar').style.width=Math.round((xp-L.from)/(L.to-L.from)*100)+'%';
+ $('qTxt').textContent=did?'C\'est fait pour aujourd\'hui. Tout ce que tu ajoutes est du bonus.':'Ta quête de fond : faire au moins une tâche chaque jour, même minuscule. La première du jour rapporte 5 points de plus, et chaque série de 7 jours 25 points.';
+ $('bTiny').hidden=did;
+ $('nums').innerHTML=`<div><b>${st}</b>${st>1?'jours':'jour'} d'affilée</div><div><b>${record()}</b>record</div><div><b>${S.hist.filter(isTask).length}</b>tâches faites</div>`;
+ $('xpTxt').textContent=`Niveau ${L.l}, ${TITLES[Math.min(L.l-1,TITLES.length-1)].toLowerCase()}. Encore ${pl(L.to-xp,'point')} avant le suivant.`;
+ $('xpBar').style.width=(xp-L.from)/(L.to-L.from)*100+'%';
+ const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const k=dk(d);return{d,k,p:S.hist.filter(h=>h.d==k&&h.p>0).reduce((a,h)=>a+h.p,0)}}),mx=Math.max(40,...days.map(x=>x.p));
+ $('days').innerHTML=days.map(x=>`<div class="${x.p?'on':''}" title="${ddmm(x.k)} : ${pl(x.p,'point')}"><span style="height:${x.p/mx*100}%"></span>${'DLMMJVS'[x.d.getDay()]}</div>`).join('');
+ $('reasons').innerHTML=S.reasons.map(r=>`<li><span>${esc(r.t)}</span><button type="button" class="quiet" data-delw="${esc(r.id)}">Retirer</button></li>`).join('');
+ $('reasonHint').hidden=S.reasons.length>2;
+ $('log').innerHTML=S.hist.slice(0,40).map(h=>`<li><span>${esc(h.x)} <span class="muted">${ddmm(h.d)}</span></span><b>${h.p>0?'+':''}${h.p}</b>${h.bonus?'':`<button type="button" class="quiet" data-undo="${esc(h.id)}">Annuler</button>`}</li>`).join('')||'<li class="muted"><span>Tes tâches faites apparaîtront ici.</span></li>';
 }
-function renderPick(){
- $('flemme').innerHTML=LV.map((v,i)=>`<button type="button" data-l="${i+1}" aria-pressed="${S.lvl==i+1}"><span class="bat">${[1,2,3,4].map(k=>`<i class="${k<=i+1?'on':''}"></i>`).join('')}</span><b>${v.n}</b><small>${v.d}</small></button>`).join('');
- $('flemmeHint').textContent=S.lvl?'Touche à nouveau le niveau choisi pour enlever le filtre.':'Aucun filtre : la difficulté est tirée au hasard.';
+function renderFilter(){
+ $('flemme').innerHTML=LV.map((v,i)=>`<button type="button" data-l="${i+1}" aria-pressed="${S.lvl==i+1}">${v.n}<small>${v.t}</small></button>`).join('');
  $('cats').innerHTML=Object.entries(CAT).map(([k,v])=>`<button type="button" data-c="${k}" aria-pressed="${S.cat==k}">${v}</button>`).join('');
- const r=S.reasons;
- $('why').innerHTML=r.length?`<span class="muted">Pourquoi tu fais ça :</span><q>${esc(r[Math.floor(Math.random()*r.length)].t)}</q>`:`<span class="muted">Pourquoi tu fais ça :</span><q><a href="#raisons" style="color:inherit">Écris tes vraies raisons plus bas</a>, elles s'afficheront ici.</q>`;
+ const n=candidates().length;$('fGo').textContent=n?`Voir ${pl(n,'tâche')}`:'Aucune tâche avec ces filtres';
 }
-function bonusFor(t){
- const today=dk(),b=[];
- if(!S.hist.some(h=>h.d==today&&h.p>0))b.push(['Premier pas du jour',5]);
- if(S.lvl==1&&t.l>=2)b.push(['Malgré la flemme',10]);
- return b;
-}
-const modeBar=()=>`<div class="modes" role="group" aria-label="Affichage des missions"><button type="button" data-mode="classic" aria-pressed="${S.mode!='swipe'}">Classique</button><button type="button" data-mode="swipe" aria-pressed="${S.mode=='swipe'}">Swipe</button></div>`;
-function renderMission(){
- const m=$('mission');
- m.classList.toggle('sw',S.mode=='swipe'&&!acc);
- if(S.mode=='swipe')return renderSwipe(m);
- if(!cur){
-  const n=S.hist.filter(h=>h.d==dk()&&h.p>0).length;
-  m.innerHTML=`<div class="mtag"><span>${n?n+' mission'+(n>1?'s':'')+' aujourd\'hui':'Rien encore aujourd\'hui, et c\'est ok'}</span></div><h3>Prêt ? Tire une mission.</h3><p class="muted" style="margin:0">${S.lvl?`Tu as choisi « ${LV[S.lvl-1].n} » : je te proposerai un truc d'environ ${LV[S.lvl-1].t}.`:'Pas de filtre de flemme : la difficulté sera tirée au hasard.'} Si ça ne te va pas, tu relances, sans pénalité.</p><div class="toast" id="toast"></div><div class="acts"><button type="button" class="draw" id="bDraw">Tirer une mission</button></div>`;
-  m.insertAdjacentHTML('afterbegin',modeBar());
+const chips=(id,opts,on)=>$(id).innerHTML=opts.map(([k,v])=>`<button type="button" data-${id=='tState'?'ts':'rs'}="${k}" aria-pressed="${k==on}">${v}</button>`).join('');
+const pic=c=>`<span class="pic" style="--c:var(--${c})"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#a-${c}"/></svg></span>`;
+function renderTasks(){
+ const hidden=BASE.filter(t=>S.removed.includes(t.id));
+ if(tState=='hid'&&!hidden.length)tState='all';
+ const a=accepted();
+ chips('tState',[['acc',`À faire (${a.length})`],['all','Toutes'],['done','Faites'],...(hidden.length?[['hid','Masquées']]:[])],tState);
+ const fc=$('tCat').value,fl=+$('tLvl').value,p=pool();
+ $('tLvl').disabled=tState=='done';
+ if(tState=='done'){
+  const L=S.hist.filter(h=>isTask(h)&&(fc=='all'||h.c==fc)).slice(0,100);
+  $('tasks').innerHTML=L.map(h=>`<li class="row">${pic(CAT[h.c]?h.c:'home')}<span class="t">${esc(h.x)}<small>Faite le ${ddmm(h.d)}</small></span><span class="p">+${h.p}</span></li>`).join('')||'<li class="void">Rien ici pour l\'instant. Tes tâches faites s\'afficheront dans cette liste.</li>';
   return}
- const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
- m.innerHTML=`<div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${xtags(cur)}${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" id="bDraw">Autre chose${rerolls?' ('+rerolls+')':''}</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="x" id="bSkip">Pas maintenant</button></div>`;
- m.insertAdjacentHTML('afterbegin',modeBar());
+ const L=(tState=='acc'?a:tState=='hid'?hidden:p).filter(t=>(fc=='all'||t.c==fc)&&(!fl||t.l==fl)).sort((x,y)=>(y.pr|0)-(x.pr|0)||(x.d||'9').localeCompare(y.d||'9')||x.l-y.l);
+ $('tasks').innerHTML=L.map(t=>{
+  const id=esc(t.id),mine=S.acc.includes(t.id);
+  const acts=tState=='hid'?`<button type="button" data-show="${id}">Remettre</button>`:mine?`<button type="button" class="main" data-done="${id}">C'est fait</button><button type="button" class="quiet" data-drop="${id}">Abandonner</button>`:`<button type="button" data-take="${id}">Accepter</button><button type="button" class="quiet" data-delt="${id}">${BASE.includes(t)?'Masquer':'Supprimer'}</button>`;
+  return `<li class="row">${pic(t.c)}<span class="t">${esc(t.x)}<small>${LV[t.l-1].n}, ${LV[t.l-1].t}${flag(t)?'. '+flag(t):''}</small></span><span class="p">+${LV[t.l-1].p}</span><span class="acts">${acts}</span></li>`}).join('')
+  ||`<li class="void">${tState=='acc'&&!a.length?'Aucune tâche acceptée. Swipe à droite sur l\'accueil et elle arrivera ici.':'Aucune tâche avec ces filtres.'}</li>`;
 }
-function renderSwipe(m){
- if(acc&&cur){
-  const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
-  m.innerHTML=modeBar()+`<div class="mtag"><span>Quête acceptée</span><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${xtags(cur)}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div><div class="toast" id="toast"></div><div class="acts"><button type="button" class="go" id="bDone">C'est fait</button><button type="button" class="x" id="bDrop">Abandonner</button></div>`;
+function renderRewards(){
+ const bal=balance(),[lo,hi]=$('rCost').value.split('-').map(Number),fit=c=>c>=lo&&c<=hi;
+ const can=S.rewards.filter(r=>r.c<=bal).length;
+ $('bal').textContent=bal;$('balTxt').textContent=(Math.abs(bal)>1?'points':'point')+' à dépenser';
+ chips('rState',[['all','Toutes'],['ok',`À ma portée (${can})`],['no','À débloquer'],['got','Obtenues']],rState);
+ if(rState=='got'){
+  $('rew').innerHTML=S.hist.filter(h=>h.c=='reward'&&fit(-h.p)).map(h=>`<li class="row"><span class="t">${esc(h.x.replace(/^Récompense : /,''))}<small>Obtenue le ${ddmm(h.d)}</small></span><span class="p">${-h.p} pts</span></li>`).join('')||'<li class="void">Aucune récompense obtenue avec ces filtres.</li>';
   return}
- acc=false;
- if(!cur){cur=pick();if(cur)lastId=cur.id}
- if(!cur){m.innerHTML=modeBar()+`<h3>Plus de cartes ici.</h3><p class="muted" style="margin:0">Aucune mission pour ce filtre : change de choix ou ajoutes-en une plus bas.</p><div class="toast" id="toast"></div>`;return}
- const b=bonusFor(cur),tot=LV[cur.l-1].p+b.reduce((a,x)=>a+x[1],0);
- m.innerHTML=modeBar()+`<p class="muted swhint">Glisse à droite pour accepter, à gauche pour refuser${rerolls?' · '+rerolls+' refusée'+(rerolls>1?'s':''):''}.</p><div class="deck"><div class="scard back" aria-hidden="true"></div><article class="scard" id="sCard" aria-label="Mission proposée : ${esc(cur.x)}"><span class="stamp yes" aria-hidden="true">Go</span><span class="stamp no" aria-hidden="true">Nope</span><div class="mtag"><span>${CAT[cur.c]}</span><span>${LV[cur.l-1].n} · ${LV[cur.l-1].t}</span>${xtags(cur)}${b.map(x=>`<span>+${x[1]} ${x[0]}</span>`).join('')}</div><h3>${esc(cur.x)}</h3><div class="pts">+${tot} <small>points</small></div></article></div><div class="toast" id="toast"></div><div class="swacts"><button type="button" class="round no" id="bNo" aria-label="Refuser la mission" title="Refuser (flèche gauche)">✕</button><button type="button" id="bLower" ${cur.l<=1?'disabled':''}>Plus facile</button><button type="button" class="round yes" id="bYes" aria-label="Accepter la mission" title="Accepter (flèche droite)">✓</button></div>`;
- bindSwipe($('sCard'));
+ $('rew').innerHTML=S.rewards.filter(r=>fit(r.c)&&(rState=='all'||(rState=='ok')==(r.c<=bal))).map(r=>{const ok=bal>=r.c;return `<li class="row"><span class="t">${esc(r.n)}</span><span class="p">${r.c} pts</span><div class="meter" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,bal/r.c*100))}%"></i></div><span class="acts"><button type="button" class="${ok?'main':''}" data-buy="${esc(r.id)}" ${ok?'':'disabled'}>${ok?'Je me l\'offre':`Encore ${pl(r.c-bal,'point')}`}</button><button type="button" class="quiet" data-delr="${esc(r.id)}">Retirer</button></span></li>`}).join('')
+  ||`<li class="void">${rState=='ok'?'Rien à ta portée pour l\'instant. Une tâche de plus et ça se rapproche.':'Aucune récompense avec ces filtres.'}</li>`;
 }
+function renderDock(){
+ const n=accepted().length,b=balance();
+ $('nTodo').textContent=n;$('nTodo').hidden=!n;$('nPts').textContent=b;
+ $('navT').setAttribute('aria-label',`Tâches, ${n} à faire`);$('navR').setAttribute('aria-label',`Récompenses, ${pl(b,'point')}`);
+}
+function all(){today=dk();renderHome();renderQuest();renderFilter();renderTasks();renderRewards();renderDock()}
+function route(){
+ const p=['taches','recompenses'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ for(const i of ['home','taches','recompenses'])$(i).hidden=i!=p;
+ document.querySelectorAll('.dock a').forEach(a=>a.getAttribute('href')=='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ scrollTo(0,0);
+}
+
+// Swipe
 function bindSwipe(el){
  let x0=null,y0=0,dx=0,t0=0,id=null;
  const yes=el.querySelector('.stamp.yes'),no=el.querySelector('.stamp.no');
- const paint=()=>{el.style.transform=`translateX(${dx}px) rotate(${dx/14}deg)`;yes.style.opacity=Math.max(0,Math.min(1,dx/90));no.style.opacity=Math.max(0,Math.min(1,-dx/90))};
+ const paint=()=>{el.style.transform=`translateX(${dx}px) rotate(${dx/16}deg)`;yes.style.opacity=Math.max(0,Math.min(1,dx/90));no.style.opacity=Math.max(0,Math.min(1,-dx/90))};
  const reset=()=>{x0=null;dx=0;el.style.transition='transform .2s';paint()};
- el.addEventListener('pointerdown',e=>{if(e.button)return;x0=e.clientX;y0=e.clientY;dx=0;t0=performance.now();id=e.pointerId;el.style.transition='none'});
+ el.addEventListener('pointerdown',e=>{if(e.button||flinging||x0!=null)return;x0=e.clientX;y0=e.clientY;dx=0;t0=performance.now();id=e.pointerId;el.style.transition='none'});
  el.addEventListener('pointermove',e=>{
   if(x0==null||e.pointerId!==id)return;
   const nx=e.clientX-x0;
@@ -325,121 +462,118 @@ function bindSwipe(el){
  el.addEventListener('pointerup',e=>{
   if(x0==null||e.pointerId!==id)return;
   const v=Math.abs(dx)/Math.max(1,performance.now()-t0);
-  if(Math.abs(dx)>110||(Math.abs(dx)>40&&v>.6))fling(dx>0);else reset()});
+  if(Math.abs(dx)>100||(Math.abs(dx)>40&&v>.6)){x0=null;fling(dx>0)}else reset()});
  el.addEventListener('pointercancel',reset);
+ el.addEventListener('pointerleave',()=>{if(x0!=null&&!el.hasPointerCapture(id))reset()});
 }
-let flinging=false;
 function fling(right){
- const el=$('sCard');if(!el||flinging)return;flinging=true;
+ const el=$('sCard'),t=cur;if(!el||flinging)return;flinging=true;
  el.style.transition='transform .25s ease-in';
  el.style.transform=`translateX(${right?'':'-'}${innerWidth}px) rotate(${right?30:-30}deg)`;
  el.querySelector(right?'.stamp.yes':'.stamp.no').style.opacity=1;
- setTimeout(()=>{flinging=false;if(right){acc=true;rerolls=0;renderMission();$('toast').textContent='Quête acceptée. Reviens ici quand c\'est fait.'}else{rerolls++;cur=pick();if(cur)lastId=cur.id;renderMission()}},matchMedia('(prefers-reduced-motion:reduce)').matches?0:230);
+ navigator.vibrate?.(right?[15,40,25]:12);
+ setTimeout(()=>{
+  flinging=false;
+  if(right){S.acc.push(t.id);save();all();openMatch(t)}
+  else{S.nope={d:dk(),ids:[...refused(),t.id]};save();all()}
+  if(cur&&!right)$('say').textContent='Tâche proposée : '+cur.x;
+ },calm()?0:230);
 }
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-function pick(lvl=S.lvl){
- let c=pool().filter(t=>(!lvl||t.l==lvl)&&(S.cat=='all'||t.c==S.cat));
- if(c.length>1)c=c.filter(t=>t.id!==lastId);
- if(!c.length)return null;
- // Les tâches prioritaires sortent 3 fois sur 4 tant qu'il en reste.
- const pr=c.filter(t=>t.pr);if(pr.length&&pr.length<c.length&&Math.random()<.75)c=pr;
- // Sans filtre : d'abord une difficulté au hasard, puis une mission de cette difficulté.
- if(!lvl){const l=rnd([...new Set(c.map(t=>t.l))]);c=c.filter(t=>t.l==l)}
- return rnd(c);
-}
-function draw(lvl=S.lvl){
- cur=pick(lvl);
- if(!cur){renderMission();$('toast').textContent='Aucune mission pour ce choix, ajoutes-en une plus bas.';return}
- lastId=cur.id;renderMission();
+function openMatch(t){
+ const why=S.reasons.length?rnd(S.reasons).t:'';
+ $('dMatch').style.setProperty('--c',`var(--${t.c})`);
+ $('match').innerHTML=`${art(t)}<h2 id="mTitle">C'est parti !</h2><p class="what">${esc(t.x)}</p>${why?`<p>Pourquoi tu fais ça : ${esc(why)}</p>`:''}<div class="btns"><button type="button" class="main" data-done="${esc(t.id)}">C'est fait, +${worth(t)} points</button><button type="button" data-close>Je la ferai plus tard</button></div>`;
+ $('dMatch').showModal();
 }
 function done(t){
- const b=bonusFor(t),p=LV[t.l-1].p+b.reduce((a,x)=>a+x[1],0);
- S.hist.unshift(Object.assign({id:Date.now().toString(36),d:dk(),x:t.x,c:t.c,p},t.once?{tid:t.id}:{}));
- if(t.once&&!S.removed.includes(t.id))S.removed.push(t.id);
- const st=streak();
- if(st>0&&st%7==0&&!S.hist.some(h=>h.d==dk()&&h.bonus)){S.hist.unshift({id:Date.now().toString(36)+'s',d:dk(),x:`Série de ${st} jours`,c:'bonus',p:25,bonus:1})}
- S.hist=S.hist.slice(0,400);cur=null;acc=false;rerolls=0;save();all();
- $('toast').textContent=`+${p} points. Bien joué.`+(st>1?` ${st} jours d'affilée.`:'');
+ change(()=>{
+  const p=worth(t);
+  S.hist.unshift(Object.assign({id:uid(''),d:dk(),x:t.x,c:t.c,p,k:t.id},t.once?{tid:t.id}:{}));
+  S.acc=S.acc.filter(x=>x!=t.id);
+  if(t.once&&!S.removed.includes(t.id))S.removed.push(t.id);
+  const st=streak(),week=st>0&&st%7==0&&!S.hist.some(h=>h.d==dk()&&h.bonus);
+  if(week)S.hist.unshift({id:uid('s'),d:dk(),x:`Série de ${st} jours`,c:'bonus',p:25,bonus:1});
+  return{p,st,week};
+ },({p,st,week})=>`+${p+(week?25:0)} points.`+(week?` ${st} jours d'affilée !`:' Bien joué.'));
 }
-function renderRewards(){
- const bal=balance();
- $('rew').innerHTML=S.rewards.map(r=>{const ok=bal>=r.c;return`<div class="rcard ${ok?'ok':''}"><b>${esc(r.n)}</b><div class="meter"><i style="width:${Math.min(100,Math.round(bal/r.c*100))}%"></i></div><div class="row"><span class="cost">${r.c} pts</span><span>${ok?'':'encore '+(r.c-bal)}</span></div><div class="row"><button type="button" data-buy="${esc(r.id)}" ${ok?'':'disabled'}>Je me l'offre</button><button type="button" class="x" data-delr="${esc(r.id)}" aria-label="Supprimer">Retirer</button></div></div>`}).join('');
+function undoEntry(id){
+ const h=S.hist.find(x=>x.id==id);if(!h)return;
+ if(h.tid)S.removed=S.removed.filter(x=>x!=h.tid);
+ S.hist=S.hist.filter(x=>x!=h);
+ // Le bonus de série part avec la dernière tâche du jour.
+ if(!activeDays().has(h.d))S.hist=S.hist.filter(x=>!(x.bonus&&x.d==h.d));
 }
-function renderReasons(){
- $('reasons').innerHTML=S.reasons.map(r=>`<li><span>${esc(r.t)}</span><button type="button" class="x" data-delw="${esc(r.id)}" aria-label="Supprimer cette raison">Retirer</button></li>`).join('');
- $('reasonHint').style.display=S.reasons.length>2?'none':'';
-}
-function renderHist(){
- const days=[],now=new Date();
- for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const k=dk(d);days.push({k,d,p:S.hist.filter(h=>h.d==k&&h.p>0).reduce((a,h)=>a+h.p,0)})}
- const mx=Math.max(40,...days.map(d=>d.p));
- $('days').innerHTML=days.map((d,i)=>`<div class="${i==13?'today':''}" title="${d.p} pts">${d.p||''}<i style="height:${d.p/mx*100}%"></i></div>`).join('');
- $('dl').innerHTML=days.map(d=>`<span>${'DLMMJVS'[d.d.getDay()]}</span>`).join('');
- $('weekSum').textContent=days.slice(7).reduce((a,d)=>a+d.p,0)+' pts ces 7 jours';
- $('log').innerHTML=S.hist.slice(0,40).map(h=>`<li><span>${esc(h.x)} <span class="muted">· ${h.d.slice(8)}/${h.d.slice(5,7)}</span></span><span style="display:flex;gap:6px;align-items:center"><em class="${h.p<0?'neg':''}">${h.p>0?'+':''}${h.p}</em><button type="button" class="x" data-undo="${esc(h.id)}" aria-label="Annuler">Annuler</button></span></li>`).join('')||'<li class="muted">Ton historique apparaîtra ici.</li>';
-}
-function renderTasks(){
- const fc=$('tCat').value||'all',fl=+($('tLvl').value||0);
- $('tasks').innerHTML=pool().filter(t=>(fc=='all'||t.c==fc)&&(!fl||t.l==fl)).sort((a,b)=>(b.pr|0)-(a.pr|0)||a.l-b.l).map(t=>`<div class="task"><small>${LV[t.l-1].p}</small><span>${esc(t.x)}${t.d?` <span class="muted">· ${ddmm(t.d)}</span>`:''}</span><button type="button" data-do="${esc(t.id)}">Faire</button><button type="button" class="x" data-delt="${esc(t.id)}" aria-label="Supprimer">×</button></div>`).join('');
-}
-function all(){renderStats();renderPick();renderMission();renderRewards();renderReasons();renderHist();renderTasks()}
 
-const catOpts=Object.entries(CAT).map(([k,v])=>`<option value="${k}">${k=='all'?'Toutes catégories':v}</option>`).join('');
-$('tCat').innerHTML=catOpts;$('tLvl').innerHTML='<option value="0">Tous niveaux</option>'+LV.map((v,i)=>`<option value="${i+1}">${v.n} (${v.p} pts)</option>`).join('');
-$('taskCat').innerHTML=$('impCat').innerHTML=catOpts.replace(/<option value="all">[^<]*<\/option>/,'');$('impCat').value='dem';$('taskLvl').innerHTML=LV.map((v,i)=>`<option value="${i+1}">${v.n} · ${v.t}</option>`).join('');
-$('rules').innerHTML=LV.map(v=>`<span>${v.n} : <b>${v.p} pts</b></span>`).join('')+'<span>Premier pas du jour : <b>+5</b></span><span>Zombie qui fait plus que prévu : <b>+10</b></span><span>Chaque 7 jours d\'affilée : <b>+25</b></span>';
+const opts=(all)=>Object.entries(CAT).filter(([k])=>all||k!='all').map(([k,v])=>`<option value="${k}">${k=='all'?'Catégories':v}</option>`).join('');
+$('tCat').innerHTML=opts(true);$('taskCat').innerHTML=$('impCat').innerHTML=opts(false);$('impCat').value='dem';
+const lv=LV.map((v,i)=>`<option value="${i+1}">${v.n}, ${v.t}</option>`).join('');
+$('tLvl').innerHTML='<option value="0">Efforts</option>'+lv;$('taskLvl').innerHTML=lv;
+$('rules').innerHTML=LV.map(v=>`<li>${v.n}, ${v.t} : <b>${v.p} points</b></li>`).join('')+'<li>Première tâche du jour : <b>+5</b></li><li>Filtre Zombie actif et tâche plus dure : <b>+10</b></li><li>Chaque série de 7 jours : <b>+25</b></li>';
 
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.l){S.lvl=S.lvl==+d.l?0:+d.l;if(!acc)cur=null;save();renderPick();renderMission()}
- else if(d.c){S.cat=d.c;if(!acc)cur=null;save();renderPick();renderMission()}
- else if(d.mode){if(S.mode!=d.mode){S.mode=d.mode;acc=false;cur=null;rerolls=0;save();renderMission()}}
- else if(b.id=='bYes'){fling(true)}
- else if(b.id=='bNo'){fling(false)}
- else if(b.id=='bDrop'){acc=false;cur=null;renderMission()}
- else if(b.id=='bDraw'){if(cur)rerolls++;draw()}
- else if(b.id=='bLower'&&cur){draw(cur.l-1)}
- else if(b.id=='bSkip'){cur=null;rerolls=0;renderMission()}
- else if(b.id=='bDone'&&cur){done(cur)}
- else if(d.do){const t=pool().find(x=>x.id==d.do);if(t){cur=t;acc=S.mode=='swipe';renderMission();$('jouer').scrollIntoView({behavior:'smooth'})}}
- else if(d.delt){if(d.delt.startsWith('u'))S.custom=S.custom.filter(t=>t.id!=d.delt);else S.removed.push(d.delt);save();renderTasks()}
- else if(d.buy){const r=S.rewards.find(x=>x.id==d.buy);if(r&&balance()>=r.c){S.hist.unshift({id:Date.now().toString(36),d:dk(),x:'Récompense : '+r.n,c:'reward',p:-r.c});save();all();$('recompenses').scrollIntoView({behavior:'smooth'})}}
- else if(d.delr){S.rewards=S.rewards.filter(x=>x.id!=d.delr);save();renderRewards()}
- else if(d.delw){S.reasons=S.reasons.filter(x=>x.id!=d.delw);save();renderReasons();renderPick()}
- else if(d.undo){const h=S.hist.find(x=>x.id==d.undo);if(h?.tid)S.removed=S.removed.filter(x=>x!=h.tid);S.hist=S.hist.filter(h=>h.id!=d.undo);save();all()}
+ if(e.target.matches('dialog')){const r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)e.target.close();return}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset,byId=id=>pool().find(t=>t.id==id);
+ if('close' in d)b.closest('dialog').close();
+ else if(d.open)$(d.open).showModal();
+ else if(b.id=='quest')$('dQuest').showModal();
+ else if(b.id=='bFilter')$('dFilter').showModal();
+ else if(b.id=='bYes')fling(true);
+ else if(b.id=='bNo')fling(false);
+ else if(b.id=='bBack'){if(flinging)return;const ids=refused().slice();let t;while(ids.length&&!t)t=byId(ids.pop());S.nope={d:dk(),ids};if(t){if(!match(t)){S.lvl=0;S.cat='all'}nxt=cur;cur=t}save();all()}
+ else if(b.id=='bAgain'){S.nope={d:dk(),ids:[]};save();all()}
+ else if(b.id=='bClear'){S.lvl=0;S.cat='all';save();all()}
+ else if(b.id=='bList'){tState='acc';renderTasks();location.hash='taches'}
+ else if(b.id=='bTiny'){S.lvl=1;S.cat='all';cur=nxt=null;save();all();$('dQuest').close();location.hash='home'}
+ else if(d.l||d.c){if(d.l)S.lvl=S.lvl==+d.l?0:+d.l;else S.cat=d.c;cur=nxt=null;save();all();document.querySelector(d.l?`[data-l="${d.l}"]`:`[data-c="${d.c}"]`).focus()}
+ else if(d.ts){tState=d.ts;renderTasks();document.querySelector(`[data-ts="${tState}"]`).focus()}
+ else if(d.rs){rState=d.rs;renderRewards();document.querySelector(`[data-rs="${rState}"]`).focus()}
+ else if(d.done){const t=byId(d.done);$('dMatch').close();if(t)done(t)}
+ else if(d.take)change(()=>S.acc.push(d.take),'Tâche acceptée, elle est dans « À faire ».');
+ else if(d.drop)change(()=>S.acc=S.acc.filter(x=>x!=d.drop),'Tâche abandonnée.');
+ else if(d.delt)change(()=>{if(S.custom.some(t=>t.id==d.delt))S.custom=S.custom.filter(t=>t.id!=d.delt);else S.removed.push(d.delt)},b.textContent=='Masquer'?'Tâche masquée.':'Tâche supprimée.');
+ else if(d.show)change(()=>S.removed=S.removed.filter(x=>x!=d.show),'Tâche remise dans la pioche.');
+ else if(d.buy){const r=S.rewards.find(x=>x.id==d.buy);if(r&&balance()>=r.c)change(()=>S.hist.unshift({id:uid(''),d:dk(),x:'Récompense : '+r.n,c:'reward',p:-r.c}),'C\'est à toi. Profite.')}
+ else if(d.delr)change(()=>S.rewards=S.rewards.filter(x=>x.id!=d.delr),'Récompense retirée.');
+ else if(d.delw){S.reasons=S.reasons.filter(x=>x.id!=d.delw);save();all()}
+ else if(d.undo){undoEntry(d.undo);save();all()}
 });
-$('tCat').onchange=$('tLvl').onchange=renderTasks;
+$('tCat').onchange=$('tLvl').onchange=renderTasks;$('rCost').onchange=renderRewards;
 document.addEventListener('keydown',e=>{
- if(S.mode!='swipe'||acc||!$('sCard')||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
+ if($('home').hidden||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.key=='ArrowRight'){e.preventDefault();fling(true)}else if(e.key=='ArrowLeft'){e.preventDefault();fling(false)}
 });
-$('fRew').onsubmit=e=>{e.preventDefault();const n=$('rewName').value.trim(),c=Math.max(5,+$('rewCost').value||50);if(!n)return;S.rewards.push({id:'u'+Date.now().toString(36),n,c});S.rewards.sort((a,b)=>a.c-b.c);e.target.reset();save();renderRewards()};
-$('fReason').onsubmit=e=>{e.preventDefault();const t=$('reasonTxt').value.trim();if(!t)return;S.reasons.push({id:'w'+Date.now().toString(36),t});e.target.reset();save();renderReasons();renderPick()};
+$('fTask').onsubmit=e=>{e.preventDefault();const x=$('taskTxt').value.trim();if(!x)return;
+ const t={id:uid('u'),c:$('taskCat').value,l:+$('taskLvl').value,x};if($('taskOnce').checked)t.once=1;
+ $('dAdd').close();$('taskTxt').value='';tState='all';change(()=>S.custom.push(t),'Tâche ajoutée.')};
+$('fRew').onsubmit=e=>{e.preventDefault();const n=$('rewName').value.trim(),c=Math.max(5,+$('rewCost').value||50);if(!n)return;
+ $('dRew').close();e.target.reset();rState='all';change(()=>{S.rewards=[...S.rewards,{id:uid('u'),n,c}].sort((a,b)=>a.c-b.c)},'Récompense ajoutée.')};
+$('fReason').onsubmit=e=>{e.preventDefault();const t=$('reasonTxt').value.trim();if(!t)return;S.reasons.push({id:uid('w'),t});e.target.reset();save();all()};
 $('fImp').onsubmit=e=>{e.preventDefault();
- const c=$('impCat').value,have=new Set(pool().map(t=>t.x.toLowerCase()));let n=0;
- $('impTxt').value.split('\n').forEach((ln,i)=>{
+ const c=$('impCat').value,have=new Set(pool().map(t=>t.x.toLowerCase())),add=[];
+ $('impTxt').value.split('\n').forEach(ln=>{
   let [x,l,d]=ln.split(';').map(v=>v.trim());const pr=/^!/.test(x||'');if(pr)x=x.replace(/^!\s*/,'');if(!x||have.has(x.toLowerCase()))return;
-  const m=(d||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)||null,iso=(d||'').match(/^\d{4}-\d{2}-\d{2}$/)?d:m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):null;
-  const t={id:'u'+Date.now().toString(36)+i,c,l:Math.min(4,Math.max(1,+l||2)),x,once:1};if(iso)t.d=iso;if(pr)t.pr=1;
-  S.custom.push(t);have.add(x.toLowerCase());n++});
- $('impTxt').value='';save();renderTasks();if(!acc)cur=null;renderMission();$('impMsg').textContent=n?n+' tâche'+(n>1?'s':'')+' importée'+(n>1?'s':'')+'.':'Rien de nouveau à importer.'};
-$('fTask').onsubmit=e=>{e.preventDefault();const x=$('taskTxt').value.trim();if(!x)return;S.custom.push({id:'u'+Date.now().toString(36),c:$('taskCat').value,l:+$('taskLvl').value,x});$('taskTxt').value='';save();renderTasks()};
+  const m=(d||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),iso=/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):null;
+  const t={id:uid('u'),c,l:Math.min(4,Math.max(1,Math.round(+l)||2)),x,once:1};if(iso)t.d=iso;if(pr)t.pr=1;
+  add.push(t);have.add(x.toLowerCase())});
+ if(!add.length){$('dAdd').close();toast('Rien de nouveau à importer.');return}
+ $('impTxt').value='';$('dAdd').close();tState='all';cur=nxt=null;change(()=>S.custom.push(...add),`${pl(add.length,'tâche')} ${add.length>1?'importées':'importée'}.`)};
+addEventListener('hashchange',route);
+// Nouvelle journée alors que l'appli était restée ouverte.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today!=dk())all()});
 
-all();
-$('saveState').textContent='Enregistré sur cet appareil.';
+all();route();
+$('saveState').textContent='Tes données sont enregistrées sur cet appareil.';
 (async()=>{
  try{
   db=await window.claude?.use?.('db');if(!db)return;
-  const to=setTimeout(()=>{if(!ready)$('saveState').textContent='Synchro lente, tes données restent sur cet appareil.'},10000);
-  const snap=await db.doc('app/state').get();clearTimeout(to);
+  const snap=await db.doc('app/state').get();
   if(snap.exists){S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}all()}
   ready=true;
   $('saveState').textContent='Synchronisé sur tous tes appareils.';
   if(!snap.exists&&S.hist.length)save();
- }catch(e){$('saveState').textContent='Mode hors ligne : sauvegarde sur cet appareil.'}
+ }catch(e){}
 })();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#rewName,#rewCost,#reasonTxt,#taskTxt,#taskCat,#taskLvl,#tCat,#tLvl').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
