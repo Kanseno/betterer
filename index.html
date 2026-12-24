@@ -162,7 +162,7 @@ details[open] summary::before{content:'−'}
 .inline{display:flex;gap:8px}
 .inline button{flex:none}
 .toast{position:fixed;bottom:calc(var(--dock) + 46px + var(--safe));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border:2px solid light-dark(#141414,#5a5a64);border-radius:14px;padding:6px 8px 6px 16px;min-height:52px;display:flex;align-items:center;gap:12px;font-weight:500;z-index:20}
-.toast button{background:none;border:0;color:var(--sun)}
+.toast button{background:none;border:0;color:var(--sun);white-space:nowrap}
 #home:not([hidden])~.toast{bottom:auto;top:calc(166px + env(safe-area-inset-top,0px))}
 @media(max-width:350px){:root{--gap:10px}.dock a{width:44px}.swipe{gap:8px}.swipe button{width:56px;height:56px}}
 @media(min-width:760px){
@@ -253,7 +253,10 @@ details[open] summary::before{content:'−'}
   <form class="inline" id="fReason"><input id="reasonTxt" aria-label="Nouvelle raison" placeholder="Ma raison" required><button>Ajouter</button></form>
   <details><summary>Journal</summary><ul class="log" id="log"></ul></details>
   <details><summary>Comment on gagne des points</summary><ul class="stack" id="rules"></ul></details>
-  <p class="muted" id="saveState" style="font-size:14px"></p>
+  <h3>Sauvegarde</h3>
+  <p class="muted" id="saveState"></p>
+  <button type="button" id="bLogin" data-open="dSync" hidden>Se connecter</button>
+  <button type="button" id="bLogout" hidden>Se déconnecter</button>
   <div class="inline" style="align-items:center;justify-content:space-between"><span class="muted" id="ver" style="font-size:14px"></span><button type="button" id="bUpdate">Mettre à jour l'appli</button></div>
 </div></dialog>
 
@@ -267,7 +270,7 @@ details[open] summary::before{content:'−'}
   </form>
   <details><summary>Importer une liste</summary>
     <form class="stack" id="fImp">
-      <p class="muted">Une tâche par ligne : <code>titre ; effort de 1 à 4 ; échéance JJ/MM/AAAA</code>. L'effort et l'échéance sont facultatifs. Commence par <code>!</code> pour une tâche prioritaire. Chaque tâche importée se fait une seule fois. Tout reste dans ce navigateur.</p>
+      <p class="muted">Une tâche par ligne : <code>titre ; effort de 1 à 4 ; échéance JJ/MM/AAAA</code>. L'effort et l'échéance sont facultatifs. Commence par <code>!</code> pour une tâche prioritaire. Chaque tâche importée se fait une seule fois. Tes tâches ne sont visibles que par toi.</p>
       <textarea id="impTxt" rows="5" aria-label="Tâches à importer, une par ligne" placeholder="! Monter une étagère ; 3&#10;Appeler la mairie ; 1 ; 15/01/2027"></textarea>
       <label>Catégorie<select id="impCat"></select></label>
       <button>Importer la liste</button>
@@ -281,6 +284,17 @@ details[open] summary::before{content:'−'}
     <label>Récompense<input id="rewName" placeholder="Une place de ciné" required></label>
     <label>Prix en points<input type="number" id="rewCost" min="5" step="5" value="50" required></label>
     <button class="main">Ajouter la récompense</button>
+  </form>
+</div></dialog>
+
+<dialog id="dSync" aria-labelledby="sTitle"><div class="sheet">
+  <div class="title"><h2 id="sTitle">Sauvegarder en ligne</h2><button type="button" class="close" data-close aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <p>Connecte-toi une fois sur chaque appareil. L'avancée déjà présente ici est gardée et réunie avec celle en ligne.</p>
+  <form class="stack" id="fSync">
+    <label>E-mail<input type="email" id="syncMail" name="email" autocomplete="username" required></label>
+    <label>Mot de passe<input type="password" id="syncPass" name="password" autocomplete="current-password" required></label>
+    <p id="syncErr" role="alert" hidden></p>
+    <button class="main" id="syncGo">Se connecter</button>
   </form>
 </div></dialog>
 
@@ -316,8 +330,21 @@ const fresh=()=>({hist:[],custom:[],removed:[],rewards:RBASE,reasons:[],lvl:0,ca
 const migrate=()=>{if(!(S.v>=2))S.lvl=0;if(!(S.v>=3)){S.v=3;delete S.mode}};
 let S=fresh(),cur=null,nxt=null,db=null,ready=false,saveT=null,toastT=null,flinging=false,today='';
 let tState='acc',rState='all';
-try{const c=localStorage.getItem(KEY);if(c)S=Object.assign(fresh(),JSON.parse(c))}catch(e){}
-migrate();
+
+// Sauvegarde en ligne (Supabase). Adresse et clé « publishable » sont publiques par nature : c'est la connexion
+// et les règles de supabase/schema.sql qui protègent les données. Ne jamais mettre ici une clé « secret ».
+// Laisser vide désactive la sauvegarde en ligne.
+const CLOUD={url:'https://thjsywotyvofukvliivu.supabase.co',key:'sb_publishable_LoDt675VZvmBxQGrjbQ6PQ_hqEfIYdp'};
+const SYNC='quete-sync',SESS='quete-session';
+// link : dernier état commun avec le serveur {uid,rev,base,at}. sess : connexion {access,refresh,exp,uid}.
+let link=null,sess=null,syncing=false,again=false,syncT=null,syncErr='';
+const readLS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const writeLS=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
+// Sans données locales, link ne vaut rien : tout ce qui manque passerait pour supprimé.
+function load(){const c=readLS(KEY);S=Object.assign(fresh(),c);link=c&&readLS(SYNC);sess=readLS(SESS);migrate()}
+// Les données avant link : si l'écriture s'arrête entre les deux, link est en retard, ce qui est sans danger.
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(SYNC,JSON.stringify(link))}catch(e){}}
+load();
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -362,9 +389,118 @@ function bonusFor(t){
 }
 const worth=t=>LV[t.l-1].p+bonusFor(t).reduce((a,x)=>a+x[1],0);
 
+// Fusion à trois : base est le dernier état commun, l l'état d'ici, r l'autre. Un élément absent d'un côté
+// a été supprimé s'il est dans base, sinon il a été ajouté de l'autre côté.
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x=='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);
+function mergeList(b,l,r,front){
+ const k=x=>x.id??x,B=new Set(b.map(k)),L=new Set(l.map(k)),R=new Set(r.map(k));
+ const add=l.filter(x=>!R.has(k(x))&&!B.has(k(x))),keep=r.filter(x=>L.has(k(x))||!B.has(k(x)));
+ return front?[...add,...keep]:[...keep,...add];
+}
+function merge(b,l,r){
+ const m={...l,...r};
+ for(const k of ['custom','removed','rewards','reasons','acc'])m[k]=mergeList(b[k],l[k],r[k]);
+ m.rewards.sort((x,y)=>x.c-y.c);
+ // Un seul bonus de série par jour, même si les deux appareils l'ont donné.
+ const got=new Set(r.hist.filter(h=>h.bonus).map(h=>h.d)),has=new Set(r.hist.map(h=>h.id));
+ m.hist=mergeList(b.hist,l.hist.filter(h=>!(h.bonus&&got.has(h.d)&&!has.has(h.id))),r.hist,true).sort((x,y)=>y.d.localeCompare(x.d));
+ for(const k of ['lvl','cat'])m[k]=l[k]===b[k]?r[k]:l[k];
+ m.nope=l.nope.d==r.nope.d?{d:l.nope.d,ids:mergeList(b.nope.d==l.nope.d?b.nope.ids:[],l.nope.ids,r.nope.ids)}:l.nope.d>r.nope.d?l.nope:r.nope;
+ return m;
+}
+// Première connexion d'un appareil : une même tâche saisie ou importée des deux côtés prend l'id du serveur.
+function adopt(l,r){
+ let s=JSON.stringify(l);
+ for(const [k,f] of [['custom','x'],['rewards','n'],['reasons','t']])for(const a of l[k]){
+  if(r[k].some(o=>o.id==a.id))continue;
+  const o=r[k].find(o=>o[f].toLowerCase()==a[f].toLowerCase());
+  if(o)s=s.replaceAll(JSON.stringify(a.id),JSON.stringify(o.id));
+ }
+ return JSON.parse(s);
+}
+
+const online=()=>CLOUD.url&&!window.claude;
+const call=(path,o={})=>fetch(CLOUD.url+path,{...o,cache:'no-store',signal:AbortSignal.timeout?.(15000),headers:{apikey:CLOUD.key,'Content-Type':'application/json',...o.headers}});
+const setSess=j=>writeLS(SESS,sess=j&&{access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000,uid:j.user.id});
+// Un seul renouvellement à la fois, tous onglets confondus : chaque jeton de renouvellement ne sert qu'une fois.
+async function renew(old){
+ const run=async()=>{
+  const now=readLS(SESS);
+  if(!now){sess=null;return}
+  if(now.access!=old){sess=now;return}
+  const r=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:now.refresh})});
+  if(r.ok)setSess(await r.json());
+  else if([400,401,403].includes(r.status))setSess(null);
+  else throw Error('auth '+r.status);
+ };
+ return navigator.locks?navigator.locks.request('quete-session',run):run();
+}
+async function rest(path,o={},retry=true){
+ if(sess&&Date.now()>sess.exp-60000)await renew(sess.access);
+ if(!sess)throw Error('session');
+ const access=sess.access,r=await call('/rest/v1/progress'+path,{...o,headers:{Authorization:'Bearer '+access,Prefer:'return=representation'}});
+ if(r.status==401&&retry){await renew(access);return rest(path,o,false)}
+ if(r.status==409)return[];
+ if(!r.ok)throw Error('rest '+r.status);
+ return r.json();
+}
+const swiping=()=>flinging||document.querySelector('.scard.front')?.style.transform;
+async function exchange(){
+ const uid=sess.uid,[row]=await rest('?select=data,rev&user_id=eq.'+uid);
+ while(swiping())await new Promise(r=>setTimeout(r,300));
+ if(sess?.uid!=uid)return;
+ if(row?.data.v>S.v)throw Error('version');
+ const before=canon(S),remote=Object.assign(fresh(),row?.data);
+ if(row){
+  // Sans état commun fiable (première connexion, base restaurée), on réunit sans rien supprimer.
+  const known=link?.uid==uid&&link.rev<=row.rev;
+  if(!known)S=adopt(S,remote);
+  S=merge(known?link.base:fresh(),S,remote);
+ }
+ const mine=link={uid,rev:row?row.rev:0,base:remote,at:link?.uid==uid?link.at:0};
+ store();if(canon(S)!=before)all();
+ if(!row||canon(S)!=canon(remote)){
+  const sent=JSON.parse(JSON.stringify(S)),rev=mine.rev+1,body=JSON.stringify({data:sent,rev,updated_at:new Date().toISOString()});
+  // Le filtre sur rev refuse l'écriture si un autre appareil est passé entre-temps : on relit et on refusionne.
+  const out=await(row?rest(`?user_id=eq.${uid}&rev=eq.${row.rev}`,{method:'PATCH',body}):rest('',{method:'POST',body}));
+  if(!out.length||link!==mine){again=true;return}
+  link={...mine,rev,base:sent};
+  if(canon(S)!=canon(sent))again=true;
+ }
+ link.at=Date.now();store();
+}
+async function sync(){
+ if(!online()||!sess)return;
+ if(syncing){again=true;return}
+ syncing=true;clearTimeout(syncT);
+ try{let n=0;do{again=false;await exchange()}while(again&&sess&&++n<5);syncErr=''}
+ catch(e){syncErr=e.message=='version'?'version':'panne'}
+ syncing=false;showSync();
+ if(again)syncSoon();
+}
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+const when=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ');
+function showSync(){
+ if(db)return;
+ const on=online();
+ $('bLogin').hidden=!on||!!sess;$('bLogout').hidden=!on||!sess;
+ const last=link?.at?` Dernière sauvegarde en ligne le ${when(link.at)}.`:'';
+ $('saveState').textContent=!on?'Tes données sont enregistrées sur cet appareil.'
+  :!sess?'Tes données sont seulement sur cet appareil. Connecte-toi pour les retrouver si le cache est vidé, et sur tes autres appareils.'+last
+  :syncErr=='version'?'Mets l\'appli à jour pour reprendre la sauvegarde en ligne.'+last
+  :syncErr?'Sauvegarde en ligne injoignable pour l\'instant. Tout est gardé ici et partira dès que possible.'+last
+  :link?.at?'Sauvegardé en ligne.'+last:'Sauvegarde en cours…';
+}
+// À l'ouverture : prévenir si l'avancée n'est pas à l'abri, plutôt que de le découvrir en la perdant.
+function warnSync(){
+ if(!online()||document.querySelector('dialog[open]'))return;
+ if(!sess)toast('Ton avancée n\'est pas sauvegardée en ligne.',()=>$('dSync').showModal(),'Se connecter');
+ else if(syncErr&&link?.at&&Date.now()-link.at>3*864e5)toast('Pas de sauvegarde en ligne depuis le '+when(link.at)+'.',()=>$('dQuest').showModal(),'Voir');
+}
+
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
- if(!db||!ready){$('saveState').textContent='Tes données sont enregistrées sur cet appareil.';return}
+ store();
+ if(!db||!ready){showSync();syncSoon();return}
  clearTimeout(saveT);saveT=setTimeout(async()=>{
   try{await db.doc('app/state').set(JSON.parse(JSON.stringify(S)));$('saveState').textContent='Enregistré, retrouvable sur tous tes appareils.'}
   catch(e){$('saveState').textContent='Pas pu enregistrer en ligne, gardé sur cet appareil.'}},400);
@@ -373,12 +509,14 @@ function save(){
 function change(fn,msg){
  const before=JSON.stringify(S),out=fn();
  save();all();
- if(msg)toast(typeof msg=='function'?msg(out):msg,()=>{S=JSON.parse(before);save();all()});
+ const after=canon(S);
+ // Si une synchronisation est passée depuis, n'annuler que ce changement et garder ce qu'elle a apporté.
+ if(msg)toast(typeof msg=='function'?msg(out):msg,()=>{const b=JSON.parse(before);S=canon(S)==after?b:merge(JSON.parse(after),b,S);save();all()});
 }
-function toast(msg,undo){
+function toast(msg,undo,label='Annuler'){
  const t=$('toast');clearTimeout(toastT);
  t.innerHTML=`<span>${esc(msg)}</span>`;t.style.paddingRight=undo?'':'16px';
- if(undo){const b=document.createElement('button');b.type='button';b.textContent='Annuler';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
+ if(undo){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
  t.hidden=false;toastT=setTimeout(()=>t.hidden=true,6000);
 }
 
@@ -550,6 +688,7 @@ document.addEventListener('click',e=>{
  else if(b.id=='bNo')fling(false);
  else if(b.id=='bBack'){if(flinging)return;const ids=refused().slice();let t;while(ids.length&&!t)t=byId(ids.pop());S.nope={d:dk(),ids};if(t){if(!match(t)){S.lvl=0;S.cat='all'}nxt=cur;cur=t}save();all()}
  else if(b.id=='bUpdate')update(true);
+ else if(b.id=='bLogout')logout();
  else if(b.id=='bAgain'){S.nope={d:dk(),ids:[]};save();all()}
  else if(b.id=='bClear'){S.lvl=0;S.cat='all';save();all()}
  else if(b.id=='bList'){tState='acc';renderTasks();location.hash='taches'}
@@ -587,6 +726,27 @@ $('fImp').onsubmit=e=>{e.preventDefault();
   add.push(t);have.add(x.toLowerCase())});
  if(!add.length){$('dAdd').close();toast('Rien de nouveau à importer.');return}
  $('impTxt').value='';$('dAdd').close();tState='all';cur=nxt=null;change(()=>S.custom.push(...add),`${pl(add.length,'tâche')} ${add.length>1?'importées':'importée'}.`)};
+$('fSync').onsubmit=async e=>{e.preventDefault();
+ const err=t=>{$('syncErr').textContent=t;$('syncErr').hidden=!t};
+ err('');$('syncGo').disabled=true;
+ try{
+  const r=await call('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('syncMail').value.trim(),password:$('syncPass').value})});
+  if(r.ok){
+   setSess(await r.json());$('syncPass').value='';
+   await sync();
+   $('dSync').close();$('dQuest').close();
+   toast(syncErr?'Connecté, mais la sauvegarde n\'a pas abouti. Elle sera retentée.':'Ton avancée est sauvegardée en ligne.');
+  }else err(r.status==400?'E-mail ou mot de passe incorrect.':r.status==429?'Trop d\'essais, attends quelques minutes.':'La sauvegarde en ligne ne répond pas, réessaie plus tard.');
+ }catch(x){err('Pas de connexion, réessaie plus tard.')}
+ $('syncGo').disabled=false};
+function logout(){
+ const access=sess?.access;setSess(null);showSync();
+ if(access)call('/auth/v1/logout?scope=local',{method:'POST',headers:{Authorization:'Bearer '+access}}).catch(()=>{});
+}
+// Un autre onglet a changé les données : repartir des siennes.
+addEventListener('storage',e=>{if([KEY,SYNC,SESS].includes(e.key)&&localStorage.getItem(KEY)){load();all();showSync()}});
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',sync);
 addEventListener('hashchange',route);
 // Mise à jour : ajoutée à l'écran d'accueil, l'appli reprend une page gardée en mémoire. À chaque retour,
 // on compare la date de la page affichée à celle du serveur. Les données (localStorage) ne sont pas touchées.
@@ -599,7 +759,7 @@ async function update(force){
   await r.text();
   if(force)return location.reload();
   // Un seul essai par version, et jamais pendant une saisie ou un swipe.
-  if(!(at>loaded)||sessionStorage.getItem('maj')==at||document.querySelector('dialog[open]')||flinging||document.querySelector('.scard.front')?.style.transform)return;
+  if(!(at>loaded)||sessionStorage.getItem('maj')==at||document.querySelector('dialog[open]')||swiping())return;
   sessionStorage.setItem('maj',at);location.reload();
  }catch(e){if(force){$('dQuest').close();toast('Pas de connexion, réessaie plus tard.')}}
 }
@@ -610,7 +770,8 @@ addEventListener('pageshow',()=>update());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today!=dk())all()});
 
 all();route();
-$('saveState').textContent='Tes données sont enregistrées sur cet appareil.';
+showSync();
+sync().then(warnSync);
 (async()=>{
  try{
   db=await window.claude?.use?.('db');if(!db)return;
